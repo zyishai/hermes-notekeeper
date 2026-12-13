@@ -1,0 +1,20 @@
+name: Feature request
+description: Something the plugin should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do and where the plugin gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you'd like
+      description: The behaviour you have in mind. Mention any setting or tool it would change.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today instead

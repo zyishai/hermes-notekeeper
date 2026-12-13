@@ -1,0 +1,37 @@
+name: Bug report
+description: Something the plugin does wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you got. Include the error text the bot or the log showed.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest example you can give. A two-line sample note beats a description of one.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines
+      description: Matching lines from `logs/hermes-notekeeper.jsonl` in the bot's Hermes home. Remove anything private first.
+      render: json
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: hermes-notekeeper version (plugin.yaml), Hermes version (`hermes --version`), qmd version, OS.
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Plugin settings
+      description: Your `plugins.entries.hermes-notekeeper.settings` block, without key paths you'd rather not share.
+      render: yaml
