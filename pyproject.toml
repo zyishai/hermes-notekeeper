@@ -1,0 +1,13 @@
+[tool.ruff]
+line-length = 128
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PIE", "RUF"]
+ignore = ["SIM108", "SIM905"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501", "C408", "SIM115"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["hermes_notekeeper", "helpers", "otlp_server"]
