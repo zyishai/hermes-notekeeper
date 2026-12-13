@@ -24,6 +24,8 @@ misled by text it reads (in a note, a web page, a message). The safeguards:
   `write_gitleaks_bin` is set. If the check can't run, nothing is saved.
 - **Destructive changes are limited.** Moves, deletes and edits that empty a note share a 24-hour limit.
 - **Background tasks can't write.**
+- **A broken setting stops writing.** If `vault_path`, `eval_hide` or a `write_*` setting has a value that can't be
+  used, nothing is written until you fix it.
 - **Every change is one git commit**, so it can be reviewed and reverted.
 - **Your own work is not overwritten.** If the clone holds changes that aren't in the repository, the
   write tools refuse to touch it. The sync job does reset it, so give the plugin its own clone.
@@ -31,6 +33,9 @@ misled by text it reads (in a note, a web page, a message). The safeguards:
 
 ## What it does not protect against
 
+- **A bot that can reach the write key.** The key is a file on the same server as the bot. The safeguards above hold
+  only for the plugin's own tools, so a bot that can run commands as the same user can read the key and push to your
+  vault without any of them. [Keep writing safe](docs/INSTALL.md#keep-writing-safe) shows how to prevent that.
 - A misled model can still write wrong or unwanted text into notes it is allowed to change. Review the
   vault's commit history, and protect what matters with `write_protected`.
 - The plugin keeps a log on the server with search queries, note paths and the start of every tool's

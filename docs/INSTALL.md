@@ -156,8 +156,26 @@ Good to know:
 
 - Put the rules the bot should follow when it writes in an `AGENTS.md` note at the top of the vault.
   The bot is told to read it before its first change in a conversation, and it can't edit it.
-- Commits are authored as `<Bot name> (bot)`. The name is the bot's title in its `profile.yaml`.
+- Commits are authored as `<Bot name> (bot)`. The name is the bot's title in its `profile.yaml`. The email is
+  `write_author_email`.
 - To stop all writing at once, set `write_enabled: false`.
+
+### Keep writing safe
+
+The plugin's limits (protected notes, the secret check, the daily limit) hold only when the bot uses the plugin's
+tools. A bot that can run commands as the user who owns the write key can use the key directly and skip them all.
+
+- **Keep the key away from the bot's commands.** Let the bot run them in a container, with `terminal.backend: docker`
+  in its `config.yaml`, and don't mount your `.ssh` folder, the bot's Hermes home or the vault clone into it. To check,
+  ask the bot to run `ls` on the path of the key: it should not find it.
+- **Give the key one job.** Use a deploy key for the vault repository only, never your own SSH key.
+- **Protect the vault's history.** In the repository's settings on GitHub, add a rule for the branch that blocks force
+  pushes and deletion. Then every change can be undone, even one made with a stolen key. On a private repository this
+  may need a paid plan. Don't require pull requests on the branch the bot writes to: that blocks every write.
+- **Or give the bot its own branch**, and merge what you like into yours. Create the branch, run `install.sh` with
+  `--branch bot`, and set `write_branch: bot`. Both must name the same branch. The bot then reads that branch too, so
+  merge your own branch into it regularly, or it won't see your new notes. The key can still push to every branch, so
+  protect yours.
 
 ## Update
 
@@ -198,6 +216,7 @@ Start with the log, `logs/hermes-notekeeper.jsonl` in the bot's Hermes home.
 | The bot says the vault folder was not found | `vault_path` is wrong, or the clone was never made. |
 | The bot says the vault folder has changes that aren't on its git remote | Someone edited the clone or committed in it. Push or copy that work elsewhere, then run the sync once. |
 | The bot says writing isn't set up | `write_ssh_key` is empty. |
+| The bot says writing is off until settings are fixed | The settings it names have a value that can't be used. The [settings page](CONFIGURATION.md#writing) shows what each one takes. |
 | The bot says the key is read-only | `write_ssh_key` points to the read-only key. |
 | A new note doesn't show up in search | Search follows the next sync. Check `journalctl -u vault-sync.service -n 5`. |
 | `vault-sync` reports `skipped_busy` | The bot was writing for longer than the sync waits. The next run catches up. |

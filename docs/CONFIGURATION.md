@@ -74,7 +74,7 @@ Off by default. See [INSTALL.md](INSTALL.md#turn-on-writing) before turning it o
 |---|---|---|
 | `write_enabled` | `false` | Turns the write tools on. |
 | `write_ssh_key` | `""` | Path to an SSH key that may push to the vault repository. Required for writing. If the clone's remote is an `https://` address, git's own credentials are used and any path turns writing on. |
-| `write_branch` | `main` | The branch the bot commits to. |
+| `write_branch` | `main` | The branch the bot commits to. The sync job must follow the same one. |
 | `write_author_email` | `bot@hermes-notekeeper.invalid` | The email on the bot's commits. The default belongs to nobody. GitHub credits commits to whoever owns the address, so only use one of yours. |
 | `write_protected` | `["AGENTS.md"]` | Notes or folders the bot can't change. Your list replaces the default, so keep `AGENTS.md` in it if you use one. |
 | `write_gitleaks_bin` | `""` | Path to gitleaks. When set, every change is scanned before it is committed. |

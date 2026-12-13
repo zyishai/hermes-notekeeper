@@ -30,6 +30,18 @@ allow it, lets the bot keep your notes up to date, one commit at a time.
   itself needs nothing beyond Python's standard library, and sends no logs anywhere unless you
   [point it at an OpenTelemetry endpoint](docs/CONFIGURATION.md#send-the-log-to-an-opentelemetry-endpoint).
 
+## Why this one
+
+- **Hermes's built-in memory** is two short files the bot writes for itself, about 2,200 and 1,375 characters by
+  default, and all of it goes into every conversation. That suits a few facts and preferences. This plugin is for the
+  notes you already keep: hundreds of them, with only the few that fit your message added to each turn. The two work
+  side by side.
+- **An Obsidian MCP server** gives the bot tools, so your notes help only when the bot thinks of looking. Many also need
+  the Obsidian app open on the same machine. This plugin recalls notes before the bot answers, runs on a server
+  without Obsidian, and saves every change as a commit you can undo.
+
+If your notes aren't in git, or you only want the bot to remember a few things about you, you don't need this plugin.
+
 ## How it works
 
 ```mermaid
@@ -69,8 +81,10 @@ index-like note left out of automatic recall:
 | Recall time per turn, on a small server without a GPU | 2.0 to 3.8 s during the run, 0.2 to 0.3 s on an idle server |
 
 The full run, answers included, was on 30 November 2026, before the first release. Recall was measured again
-on version 0.4.0 and again found 16 of 17. One vault and 20 hand-graded questions make this a sanity check,
-not a benchmark. The method, the settings and what each run taught are in [docs/EVAL.md](docs/EVAL.md).
+on version 0.4.0 and again found 16 of 17.
+
+Read these numbers as a sanity check, not a benchmark: the default settings were tuned on these same 20 questions,
+they all come from one vault, and the answers were graded by hand. Expect different results on yours. The method, the settings and what each run taught are in [docs/EVAL.md](docs/EVAL.md).
 
 ## Quick start
 
@@ -133,6 +147,12 @@ assumes both:
 - Moves, deletes and edits that empty a note share a limit of 20 per 24 hours.
 - A change is reported as saved only after the remote confirms the push. Anything else is rolled back.
 - If the clone holds changes that aren't in the repository, the write tools refuse to touch it.
+- If a setting that controls writing can't be used as it is, writing stops until you fix it.
+
+> [!WARNING]
+> These limits hold only for the plugin's own tools. The write key is a file on the same server as the bot, so a bot
+> that can run commands as the same user can read the key and push whatever it likes. If you turn writing on, keep the
+> key out of the bot's reach: see [Keep writing safe](docs/INSTALL.md#keep-writing-safe).
 
 More in [SECURITY.md](SECURITY.md).
 
