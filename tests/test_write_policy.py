@@ -617,15 +617,15 @@ def test_log_args_of_a_malformed_bridged_call_is_only_a_size(args):
 # ---- who the commits are by ---------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("title, profile, expected", [
-    ("Research Bot 2", "rb", ("Research Bot 2", "Research Bot 2 (bot)", "research-bot-2-bot@users.noreply.github.com")),
-    ("  Atlas \n the  Second ", "y2", ("Atlas the Second", "Atlas the Second (bot)", "atlas-the-second-bot@users.noreply.github.com")),
-    ("지도", "atlas", ("지도", "지도 (bot)", "hermes-bot@users.noreply.github.com")),
-    ("", "atlas", ("Atlas", "Atlas (bot)", "atlas-bot@users.noreply.github.com")),
-    (None, "default", ("Hermes", "Hermes (bot)", "hermes-bot@users.noreply.github.com")),
-    (None, "custom", ("Hermes", "Hermes (bot)", "hermes-bot@users.noreply.github.com")),
-    (None, "", ("Hermes", "Hermes (bot)", "hermes-bot@users.noreply.github.com")),
-    ("x" * 100, "p", ("x" * 64, "x" * 64 + " (bot)", "x" * 64 + "-bot@users.noreply.github.com")),
-    ("<Evil> \"quoted\"", "p", ("<Evil> \"quoted\"", "<Evil> \"quoted\" (bot)", "evil-quoted-bot@users.noreply.github.com")),
+    ("Research Bot 2", "rb", ("Research Bot 2", "Research Bot 2 (bot)")),
+    ("  Atlas \n the  Second ", "y2", ("Atlas the Second", "Atlas the Second (bot)")),
+    ("지도", "atlas", ("지도", "지도 (bot)")),
+    ("", "atlas", ("Atlas", "Atlas (bot)")),
+    (None, "default", ("Hermes", "Hermes (bot)")),
+    (None, "custom", ("Hermes", "Hermes (bot)")),
+    (None, "", ("Hermes", "Hermes (bot)")),
+    ("x" * 100, "p", ("x" * 64, "x" * 64 + " (bot)")),
+    ("<Evil> \"quoted\"", "p", ("<Evil> \"quoted\"", "<Evil> \"quoted\" (bot)")),
 ])
 def test_bot_identity(tmp_path, title, profile, expected):
     if title is not None:
@@ -645,8 +645,14 @@ def test_commit_author_comes_from_the_profile_title(writer, remote, hermetic):
     (hermetic / "hermes" / "profile.yaml").write_text("ui_meta:\n  hermes-bots:\n    title: Research Bot\n")
     assert call(writer().create, path="N.md", content="x", summary="add note")["ok"]
     assert git(clone, "log", "-1", "--format=%an <%ae> %cn <%ce> | %s", "origin/main") == (
-        "Research Bot (bot) <research-bot-bot@users.noreply.github.com> "
-        "Research Bot (bot) <research-bot-bot@users.noreply.github.com> | Research Bot: add note")
+        "Research Bot (bot) <bot@hermes-notekeeper.invalid> "
+        "Research Bot (bot) <bot@hermes-notekeeper.invalid> | Research Bot: add note")
+
+
+def test_the_commit_email_can_be_set(writer, remote):
+    clone, _ = remote
+    assert call(writer(write_author_email="bots@example.com").create, path="N.md", content="x")["ok"]
+    assert git(clone, "log", "-1", "--format=%ae %ce", "origin/main") == "bots@example.com bots@example.com"
 
 
 def test_seed_is_what_the_other_tests_assume():

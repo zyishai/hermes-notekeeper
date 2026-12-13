@@ -43,6 +43,8 @@ def test_values_are_read(name, value, expected):
     ("vault_path", "notes"), ("vault_path", ""), ("vault_path", ["~/vault"]),
     ("daemon_url", "127.0.0.1:8181"), ("daemon_url", "file:///etc/passwd"),
     ("write_protected", 7), ("write_protected", "[not json"), ("write_enabled", "maybe"),
+    ("write_author_email", ""), ("write_author_email", "nobody"), ("write_author_email", "A <a@b.c>"),
+    ("write_author_email", "a@b.c\nd"),
 ])
 def test_unusable_values_keep_the_default_and_are_reported(name, value):
     cfg, warnings = load(**{name: value})

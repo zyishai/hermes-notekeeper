@@ -5,7 +5,6 @@ JSON for the model and never raise. Each call logs one `vault_write` event, neve
 """
 import json
 import os
-import re
 import subprocess
 import threading
 import time
@@ -118,7 +117,7 @@ class Refused(Exception):
 
 
 def bot_identity(hermes_home: Path, profile: str):
-    """(name, author name, author email) for commits, from the bot's title in profile.yaml."""
+    """(name, author name) for commits, from the bot's title in profile.yaml."""
     name = ""
     try:
         data = notes.load_yaml((Path(hermes_home) / "profile.yaml").read_text(encoding="utf-8"))
@@ -128,8 +127,7 @@ def bot_identity(hermes_home: Path, profile: str):
     name = " ".join(name.split())[:64]
     if not name:
         name = profile.title() if profile and profile not in ("default", "custom") else "Hermes"
-    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "hermes"
-    return name, f"{name} (bot)", f"{slug}-bot@users.noreply.github.com"
+    return name, f"{name} (bot)"
 
 
 def log_args(tool_name: str, args):
@@ -479,13 +477,14 @@ class Writer:
         return rel
 
     def _commit(self, apply, summary, event, cfg):
-        name, author, email = bot_identity(self.hermes_home, getattr(self.ctx, "profile_name", "default"))
+        name, author = bot_identity(self.hermes_home, getattr(self.ctx, "profile_name", "default"))
         repo = VaultRepo(cfg.vault, branch=cfg.write_branch, ssh_key=cfg.write_ssh_key,
                          timeout_s=cfg.write_git_timeout_s, attempts=cfg.write_push_attempts,
                          lock_wait_s=cfg.write_lock_wait_s)
         try:
             res = repo.change(lambda _: apply(repo), message=f"{name}: {summary}", author_name=author,
-                              author_email=email, check=lambda added, removed: self._no_secrets(cfg, added, known=removed))
+                              author_email=cfg.write_author_email,
+                              check=lambda added, removed: self._no_secrets(cfg, added, known=removed))
         except Exception as exc:
             reserved = event.pop("reserved_at", None)
             if reserved and getattr(exc, "reason", "") != "unconfirmed":

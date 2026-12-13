@@ -7,6 +7,7 @@ docs/CONFIGURATION.md explains each setting.
 """
 import json
 import math
+import re
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
@@ -59,6 +60,7 @@ class Config:
     write_enabled: bool = False
     write_ssh_key: str = ""
     write_branch: str = "main"
+    write_author_email: str = "bot@hermes-notekeeper.invalid"    # .invalid can't belong to anyone's GitHub account
     write_lock_wait_s: float = 30.0                # wait while a sync job updates the clone
     write_git_timeout_s: float = 30.0              # each fetch and push
     write_push_attempts: int = 3                   # tries when someone else pushed first
@@ -127,6 +129,8 @@ def _check(name: str, value) -> None:
             raise ValueError("too small")
     if name == "vault_path" and not Path(value).expanduser().is_absolute():
         raise ValueError("not a full path")
+    if name == "write_author_email" and not re.fullmatch(r"[^\s<>@]+@[^\s<>@]+", value):
+        raise ValueError("not an email address")
     if name == "daemon_url" and not value.startswith(("http://", "https://")):
         raise ValueError("not an http:// address")
 
