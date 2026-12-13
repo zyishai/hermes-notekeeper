@@ -1,0 +1,43 @@
+# install.sh fills in the @...@ values. To change a setting later, use `systemctl edit vault-sync.service`.
+[Unit]
+Description=Sync the notes vault from its git remote and re-index qmd
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=@USER@
+Group=@GROUP@
+ExecStart=/usr/local/bin/vault-sync.sh
+Environment=HOME=@HOME@
+Environment=PATH=@PATH@
+Environment=VAULT_DIR=@VAULT@
+Environment=VAULT_BRANCH=@BRANCH@
+Environment=QMD_BIN=@QMD@
+# No GPU on this machine: skip the GPU probing.
+Environment=QMD_FORCE_CPU=1
+# Read-only deploy key for the vault repository.
+Environment="GIT_SSH_COMMAND=@GIT_SSH_COMMAND@"
+# Optional OTEL_EXPORTER_OTLP_* lines, to send each run's result to an OpenTelemetry endpoint.
+EnvironmentFile=-/etc/vault-sync.env
+# A full first embedding on a slow CPU can take over an hour. The script limits embedding itself.
+TimeoutStartSec=2h
+# Stay out of the bot's way: low CPU share, lower priority, disk I/O only when idle.
+Nice=10
+CPUWeight=20
+IOSchedulingClass=idle
+# Read-only system and home, except the vault, qmd's cache (index and models) and qmd's config
+# folder (the qmd CLI takes a write lock there on every run).
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=@VAULT@ @HOME@/.cache/qmd @HOME@/.config/qmd
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

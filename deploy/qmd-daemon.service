@@ -1,0 +1,41 @@
+# install.sh fills in the @...@ values. To change a setting later, use `systemctl edit qmd-daemon.service`.
+[Unit]
+Description=qmd search daemon for hermes-notekeeper (HTTP on localhost only)
+After=network.target
+
+[Service]
+Type=simple
+User=@USER@
+Group=@GROUP@
+Environment=HOME=@HOME@
+Environment=PATH=@PATH@
+# No GPU on this machine: skip the GPU probing.
+Environment=QMD_FORCE_CPU=1
+ExecStart=@QMD@ mcp --http --host 127.0.0.1 --port @PORT@
+# Load the embedding model now, not on the first real question. The leading "-" means a failed
+# warm-up does not fail the unit. The retries cover the moment before the daemon listens.
+ExecStartPost=-/usr/bin/curl -sS -m 150 --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null -X POST http://127.0.0.1:@PORT@/query -H "Content-Type: application/json" -d "{\"searches\":[{\"type\":\"vec\",\"query\":\"warm up\"}],\"limit\":1,\"rerank\":false}"
+TimeoutStartSec=180
+Restart=on-failure
+RestartSec=5
+Nice=5
+# The warm daemon used about 2.4 GB with the default embedding model. Above MemoryHigh the kernel
+# reclaims memory, above MemoryMax the daemon is killed and restarted.
+MemoryHigh=3G
+MemoryMax=3.5G
+# Only the index and model cache is writable. Node's JIT needs writable and executable memory,
+# so MemoryDenyWriteExecute is not set.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=@HOME@/.cache/qmd
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

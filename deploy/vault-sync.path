@@ -1,0 +1,11 @@
+# Starts a sync right after the bot saves a change, so search sees it within about a minute.
+# install.sh fills in the @...@ value.
+[Unit]
+Description=Sync the notes vault after the bot writes to it
+
+[Path]
+PathChanged=@VAULT@/.git/vault-written
+Unit=vault-sync.service
+
+[Install]
+WantedBy=paths.target
