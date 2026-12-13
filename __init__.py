@@ -168,6 +168,7 @@ def register(ctx):
 
     # ---- hooks -------------------------------------------------------------
     def on_pre_llm_call(**kw):
+        writer.begin_turn(kw.get("session_id") or "", kw.get("turn_id") or "")
         return _recall.recall(cfg, sent, tel.emit, **kw)
 
     def on_post_compaction(session_id="", old_session_id="", kind="", reason="", **kw):

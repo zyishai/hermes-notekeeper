@@ -213,6 +213,7 @@ class Writer:
         self.ctx, self.cfg, self.emit, self.hermes_home = ctx, cfg, emit, Path(hermes_home)
         self._daily = DailyLimit(self.hermes_home / "hermes-notekeeper" / "destructive.json")
         self._lock = threading.Lock()
+        self._turns = OrderedDict()                  # session -> id of its current turn
         self._sizes = OrderedDict()                  # session -> {note: (largest size seen, size when last counted)}
 
     def settings(self):
@@ -221,6 +222,14 @@ class Writer:
         now = replace(self.cfg, **{f.name: getattr(fresh, f.name) for f in fields(fresh) if _is_live(f.name)})
         now.unusable = (*(n for n in self.cfg.unusable if not _is_live(n)), *(n for n in fresh.unusable if _is_live(n)))
         return now
+
+    def begin_turn(self, session: str, turn_id: str) -> None:
+        """Remember the conversation's current turn for the log: Hermes tells hooks about it, but not tools."""
+        with self._lock:
+            self._turns[session] = turn_id
+            self._turns.move_to_end(session)
+            while len(self._turns) > self.cfg.max_sessions:
+                self._turns.popitem(last=False)
 
     # ---- tool handlers -------------------------------------------------------
 
@@ -239,7 +248,8 @@ class Writer:
     def _run(self, op, args, kw, work) -> str:
         start = time.monotonic()
         session = str(kw.get("session_id") or kw.get("task_id") or "")
-        event = {"event": "vault_write", "op": op, "session_id": session, "outcome": "refused", "reason": ""}
+        event = {"event": "vault_write", "op": op, "session_id": session, "turn_id": self._turns.get(session, ""),
+                 "outcome": "refused", "reason": ""}
         try:
             args = args if isinstance(args, dict) else {}
             event["path"] = str(args.get("path") or "")[:300]
@@ -533,10 +543,12 @@ class Writer:
             store.popitem(last=False)
 
     def carry_over(self, old_session: str, new_session: str) -> None:
-        """Keep the note sizes when compaction moves a conversation to a new session id."""
+        """Keep the note sizes and the turn when compaction moves a conversation to a new session id."""
         if not old_session or not new_session or old_session == new_session:
             return
         with self._lock:
+            if old_session in self._turns:
+                self._turns[new_session] = self._turns.pop(old_session)
             if old_session in self._sizes:
                 self._sizes[new_session] = {**self._sizes.get(new_session, {}), **self._sizes.pop(old_session)}
 

@@ -93,6 +93,20 @@ def test_a_broken_setting_that_writing_does_not_use_is_no_reason_to_stop(writer)
     assert call(writer(recall_k="many").create, path="A.md", content="x")["ok"]
 
 
+def test_a_write_is_logged_with_its_turn(writer):
+    w = writer(max_sessions=2)
+    call(w.create, path="A.md", content="x")
+    w.begin_turn("s1", "t1")
+    call(w.create, path="B.md", content="x")
+    w.begin_turn("s1", "t2")
+    w.carry_over("s1", "s2")
+    call(w.create, session="s2", path="C.md", content="x")
+    w.begin_turn("s3", "t3")
+    w.begin_turn("s4", "t4")                    # only two conversations are remembered
+    call(w.create, session="s2", path="D.md", content="x")
+    assert [e["turn_id"] for e in w.events] == ["", "t1", "t2", ""]
+
+
 @pytest.mark.parametrize("op", sorted(OPS))
 @pytest.mark.parametrize("summary", [None, "", "   \n", 7, ["x"]])
 def test_summary_is_required(writer, remote, op, summary):

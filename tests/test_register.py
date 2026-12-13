@@ -100,6 +100,14 @@ def test_section_is_read_only_while_a_write_setting_is_broken(plugin):
     assert "read-only copy" in section(ctx)
 
 
+def test_a_write_is_logged_with_the_turn_it_belongs_to(plugin):
+    ctx, events = plugin()
+    hook(ctx, "pre_llm_call", session_id="s1", turn_id="t1", user_message="", conversation_history=[])
+    call(ctx, "vault_create_note", {"path": "A.md", "content": "x", "summary": "s"})
+    (event,) = [e for e in events() if e["event"] == "vault_write"]
+    assert (event["turn_id"], event["reason"]) == ("t1", "disabled")
+
+
 def test_section_always_fits_the_limit(plugin):
     ctx, _ = plugin(write_enabled=True, write_ssh_key="k", write_protected=[f"Folder number {i}/" for i in range(60)])
     text = section(ctx)
