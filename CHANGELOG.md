@@ -2,15 +2,25 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor version may change defaults.
 
-## Unreleased
+## 0.4.1 (2026-12-13)
+
+### Added
+
+- `write_author_email` sets the email on the bot's commits.
+- `vault_write` lines in the log have a `turn_id`, like the other steps of a turn.
+- The install guide explains how to [keep writing safe](docs/INSTALL.md#keep-writing-safe).
 
 ### Changed
 
+- The bot can't write while a setting that controls writing has a value that can't be used. Before, the default was
+  used: a mistake in `write_protected` left only `AGENTS.md` protected.
 - The log address is read through Hermes instead of straight from the bot's `.env`. It is looked up on the bot's
   first message, so a missing address is now reported then and not at startup.
 
 ### Fixed
 
+- The bot's commits used `<name>-bot@users.noreply.github.com`, an address that can belong to a stranger, and GitHub
+  then credits the commits to them. They now use an address nobody can own. Earlier commits keep the old one.
 - The guide for sending logs now uses the `OTEL_EXPORTER_OTLP_LOGS_` names. Other parts of Hermes can pick up the
   general `OTEL_EXPORTER_OTLP_ENDPOINT`, and may send whole conversations there. If you set it only for this
   plugin, rename it.

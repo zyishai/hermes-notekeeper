@@ -2,7 +2,7 @@
 # Sets up the services hermes-notekeeper needs on a Linux server with systemd. See --help.
 set -euo pipefail
 
-VERSION="0.4.0"
+VERSION="0.4.1"
 DOWNLOAD_URL="https://raw.githubusercontent.com/zyishai/hermes-notekeeper/v$VERSION/deploy"
 UNITS=(qmd-daemon.service vault-sync.service vault-sync.timer vault-sync.path)
 ENABLED=(qmd-daemon.service vault-sync.timer vault-sync.path)

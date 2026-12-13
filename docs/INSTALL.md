@@ -46,7 +46,7 @@ One script sets up the qmd daemon, the job that keeps the clone and the index fr
 commits made in the clone by mistake. Look first at what it would do:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zyishai/hermes-notekeeper/v0.4.0/deploy/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/zyishai/hermes-notekeeper/v0.4.1/deploy/install.sh -o install.sh
 bash install.sh --vault ~/vault --key ~/.ssh/vault_read --dry-run
 ```
 
@@ -59,7 +59,7 @@ sudo bash install.sh --vault ~/vault --key ~/.ssh/vault_read
 Or in one go:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zyishai/hermes-notekeeper/v0.4.0/deploy/install.sh | sudo bash -s -- --vault ~/vault --key ~/.ssh/vault_read
+curl -fsSL https://raw.githubusercontent.com/zyishai/hermes-notekeeper/v0.4.1/deploy/install.sh | sudo bash -s -- --vault ~/vault --key ~/.ssh/vault_read
 ```
 
 Before it changes anything, the script checks that git can read the repository without you, that the clone
