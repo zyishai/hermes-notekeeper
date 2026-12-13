@@ -122,7 +122,8 @@ def register(ctx):
     def redact(text):
         return ctx.redact_text(text, force=True)
 
-    tel = Telemetry(log_path, getattr(ctx, "profile_name", "default"), _otlp.LateExporter() if cfg.send_logs else None)
+    tel = Telemetry(log_path, getattr(ctx, "profile_name", "default"),
+                    _otlp.LateExporter(lambda: bot_home().resolve() == hermes_home.resolve()) if cfg.send_logs else None)
     sent = _recall.SentChunks(cfg.max_sessions)
 
     # ---- tools -------------------------------------------------------------

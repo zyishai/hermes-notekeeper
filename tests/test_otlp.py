@@ -103,6 +103,18 @@ def test_the_address_is_looked_up_once_hermes_knows_the_bot(bot_env, otlp_server
     assert [r["i"] for r in otlp_server.records] == [2, 3] and bot_env.reads == reads
 
 
+def test_the_address_is_not_looked_up_while_another_bot_is_served(bot_env, otlp_server):
+    bot_env.env["OTEL_EXPORTER_OTLP_LOGS_ENDPOINT"] = otlp_server.url + "/v1/logs"
+    served = ["other"]
+    sender = LateExporter(lambda: served[0] == "mine")
+    sender.put(event(i=1))
+    assert bot_env.reads == 0
+    served[0] = "mine"
+    sender.put(event(i=2))
+    sender.close()
+    assert [r["i"] for r in otlp_server.records] == [2]
+
+
 def test_a_missing_address_is_reported_once(bot_env, caplog):
     sender = LateExporter()
     sender.put(event(i=1))

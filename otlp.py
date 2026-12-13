@@ -183,9 +183,11 @@ class Exporter:
 
 class LateExporter:
     """An Exporter that looks up its address on the first event. Hermes can't always read a bot's .env
-    while it loads plugins, but it can once the bot is answering."""
+    while it loads plugins, but it can once the bot is answering. `serving()` says whether that bot, and
+    not another one in the same gateway, is the one Hermes would answer for."""
 
-    def __init__(self):
+    def __init__(self, serving=lambda: True):
+        self._serving = serving
         self._exporter = None
         self._done = False              # the address was looked up, or close() was called
         self._lock = threading.Lock()
@@ -201,6 +203,8 @@ class LateExporter:
             if self._done:
                 return
             try:
+                if not self._serving():
+                    return
                 found = target()
             except Exception as exc:    # too early: try again on the next event
                 log.debug("hermes-notekeeper: can't read the log address yet (%s)", type(exc).__name__)
