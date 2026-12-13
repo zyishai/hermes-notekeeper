@@ -1,0 +1,65 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor version may change defaults.
+
+## 0.4.0 (2026-12-13)
+
+First public release.
+
+### Before you update
+
+- The plugin was called `vault-memory` before this version. Its settings are now under
+  `plugins.entries.hermes-notekeeper.settings`, its log is `logs/hermes-notekeeper.jsonl`, and its toolsets are
+  `notekeeper` and `notekeeper_write`.
+- Hermes Agent 1.0.2 or newer is required.
+- Some defaults changed. If you relied on one, set it yourself:
+  - `vault_path` is now `~/vault`.
+  - `exclude_auto_inject` is now empty.
+  - `recall_k` is 6 (was 4), `max_inject_chars` is 7500 (was 6000), `max_unanchored` is 4 (was 0) and
+    `recall_budget_s` is 4.0 (was 2.0). These are the settings of the last
+    [eval](docs/EVAL.md) run.
+- Logs are sent with OpenTelemetry instead of straight to OpenObserve, and only when `send_logs` is on. The
+  `OO_*` variables and `oo_stream` are gone. OpenObserve takes OpenTelemetry logs, so you can keep using it: see
+  [Configuration](docs/CONFIGURATION.md#send-the-log-to-an-opentelemetry-endpoint).
+- The write tools refuse to work in a clone that holds changes its repository doesn't have.
+
+### Added
+
+- `vault_read` can continue a long note from a given line.
+- `vault_description`: tell the bot what your vault holds, so it knows when to search it.
+- `log_tool_args`: log only the size of tool arguments.
+- A warning in the Hermes log when a setting can't be used or the vault folder is missing.
+- Moves also update links in tables, relative links and links with unusual display text.
+- `deploy/install.sh` sets up the search daemon, the sync job and the git hooks on a Linux server.
+- `send_logs`: send the log to any OpenTelemetry endpoint.
+- Guides for installing, settings and the eval.
+
+### Fixed
+
+- Writing could erase work that existed only in the clone, if `vault_path` pointed at a folder someone edits.
+- An excerpt could leave out the very line that matched, or be empty for a note with long paragraphs.
+- After `/retry` or `/undo`, notes that were removed with the undone messages were not added again.
+- Follow-up messages on one topic pulled in weaker and weaker matches.
+- Misspelled or missing fields in an edit were ignored, which could delete text or report a save that
+  changed nothing.
+- A quoted property name was added a second time instead of being changed.
+- A move could point a link at the wrong note when two notes ended with the same path.
+- Two bots' processes could each use up the full 24-hour limit on moves and deletes.
+- Saving a note in a folder the vault ignores left the note behind in the clone.
+- Renaming a note by upper and lower case only failed on macOS.
+- Commit signing or global git hooks on the server could block every save.
+- When the repository refused a change, the reason was lost, and local disk errors were blamed on the key.
+- Secrets inside nested tool arguments could reach the log.
+- If secrets couldn't be removed from tool arguments, they were logged as they were.
+- Searches went through a system proxy if one was set, although the search server is local.
+- The plugin failed to load on Windows.
+
+## 0.3.0 and 0.2.0
+
+- Write tools: create, edit, move and delete notes, each saved as one commit.
+- Protected notes, secret checks and a 24-hour limit on moves, deletes and emptying edits.
+- `max_unanchored` and `eval_hide`.
+
+## 0.1.0
+
+- Automatic recall, `vault_search` and `vault_read`, with qmd search and a keyword fallback.
