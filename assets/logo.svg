@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="160 190 480 420" role="img" aria-label="hermes-notekeeper logo: an owl made from an open notebook">
+  <g fill="none" stroke="#2B2D6E" stroke-width="23">
+    <path d="M229 251.5H182.5V520H352M571 251.5H617.5V520H448"/>
+    <path d="M334 244Q400 212 466 244"/>
+    <path d="M229.5 477V219.5C325 222 400 285 400 375C400 285 475 222 570.5 219.5V477"/>
+  </g>
+  <path fill="#2B2D6E" d="M388.5 370h23v116l-11.5 7-11.5-7zM229 453.5Q302 456 352 483V510Q302 479 229 477zM571 453.5Q498 456 448 483V510Q498 479 571 477z"/>
+  <g fill="#F2A33A">
+    <circle cx="315" cy="368" r="51"/>
+    <circle cx="485" cy="368" r="51"/>
+    <path d="M365 488l35 20 35-20v104l-35-31-35 31z"/>
+  </g>
+  <g fill="#2B2D6E">
+    <circle cx="315" cy="368" r="22"/>
+    <circle cx="485" cy="368" r="22"/>
+  </g>
+</svg>

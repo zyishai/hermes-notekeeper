@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" width="180" alt="hermes-notekeeper logo: an owl made from an open notebook">
+  </picture>
+</p>
+
 # hermes-notekeeper
 
 [![tests](https://github.com/zyishai/hermes-notekeeper/actions/workflows/tests.yml/badge.svg)](https://github.com/zyishai/hermes-notekeeper/actions/workflows/tests.yml)
