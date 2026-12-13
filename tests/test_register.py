@@ -352,11 +352,9 @@ def test_log_path_setting_overrides_the_default(vault_dir, qmd, hermetic):
     assert (hermetic / "custom" / "steps.jsonl").exists() and not (hermetic / "hermes" / "logs").exists()
 
 
-def test_logs_are_sent_only_when_asked_to(vault_dir, hermetic, otlp_server):
+def test_logs_are_sent_only_when_asked_to(vault_dir, monkeypatch, otlp_server):
     """An OpenTelemetry address may be there for another program, so it doesn't turn sending on by itself."""
-    home = hermetic / "hermes"
-    home.mkdir()
-    (home / ".env").write_text(f"OTEL_EXPORTER_OTLP_ENDPOINT={otlp_server.url}\n")
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", otlp_server.url)
     for settings, sent in (({}, 0), ({"send_logs": True}, 1)):
         ctx, unload = Ctx({"vault_path": str(vault_dir), **settings}), []
         ctx.on_unload = unload.append
@@ -368,7 +366,9 @@ def test_logs_are_sent_only_when_asked_to(vault_dir, hermetic, otlp_server):
 
 
 def test_sending_without_an_address_is_reported(vault_dir, caplog):
-    hermes_notekeeper.register(Ctx({"vault_path": str(vault_dir), "send_logs": True}))
+    ctx = Ctx({"vault_path": str(vault_dir), "send_logs": True})
+    hermes_notekeeper.register(ctx)
+    ctx.hooks["post_llm_call"][0](session_id="s1")
     assert "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT" in caplog.text
 
 

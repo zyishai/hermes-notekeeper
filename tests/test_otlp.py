@@ -1,12 +1,14 @@
 """Sending the step log to an OpenTelemetry endpoint."""
 import atexit
+import sys
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
 from hermes_notekeeper import otlp
-from hermes_notekeeper.otlp import Exporter, target
+from hermes_notekeeper.otlp import Exporter, LateExporter, target
 
 AT = "2026-01-02T03:04:05.678+00:00"
 CLOSED = "http://127.0.0.1:9/v1/logs"        # nothing listens on the discard port
@@ -34,8 +36,8 @@ def exporter(otlp_server):
 
 # ---- where to send ---------------------------------------------------------------------------------------
 
-def test_nothing_is_sent_without_an_endpoint(tmp_path):
-    assert target() is None and target(tmp_path / "missing.env") is None and target(tmp_path) is None
+def test_nothing_is_sent_without_an_endpoint():
+    assert target() is None
 
 
 @pytest.mark.parametrize("settings, url", [
@@ -64,19 +66,75 @@ def test_headers_are_decoded_and_the_ones_for_logs_win(monkeypatch):
     assert target()[1] == {"x-team": "notes"}
 
 
-def test_settings_from_the_env_file(tmp_path):
-    env = tmp_path / ".env"
-    env.write_bytes("\ufeffexport OTEL_EXPORTER_OTLP_ENDPOINT = 'http://c # d' # ours\n# comment\n\nnot a pair\n"
-                    "OPENAI_API_KEY=sk-not-ours\nOTEL_EXPORTER_OTLP_HEADERS=a=b#1   # mine\n".encode())
-    assert target(env) == ("http://c # d/v1/logs", {"a": "b#1"})
+def test_an_empty_value_counts_as_not_set(monkeypatch):
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "")
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", " http://c ")
+    assert target() == ("http://c/v1/logs", {})
 
 
-def test_the_environment_wins_over_the_file_and_empty_values_do_not(tmp_path, monkeypatch):
-    env = tmp_path / ".env"
-    env.write_text("OTEL_EXPORTER_OTLP_ENDPOINT=http://from-file\nOTEL_EXPORTER_OTLP_HEADERS=a=file\n")
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://from-env")
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_HEADERS", "")
-    assert target(env) == ("http://from-env/v1/logs", {"a": "file"})
+# ---- when the address is looked up -----------------------------------------------------------------------
+
+@pytest.fixture
+def bot_env(monkeypatch):
+    """The bot's .env as Hermes hands it out. While `known` is off, Hermes can't tell which bot is asking."""
+    bot = SimpleNamespace(known=True, env={}, reads=0)
+
+    def get_secret(name, default=None):
+        bot.reads += 1
+        if not bot.known:
+            raise RuntimeError("no profile secret scope active")
+        return bot.env.get(name, default)
+
+    monkeypatch.setitem(sys.modules, "agent.secret_scope", SimpleNamespace(get_secret=get_secret))
+    return bot
+
+
+def test_the_address_is_looked_up_once_hermes_knows_the_bot(bot_env, otlp_server):
+    bot_env.env["OTEL_EXPORTER_OTLP_LOGS_ENDPOINT"] = otlp_server.url + "/v1/logs"
+    bot_env.known = False
+    sender = LateExporter()
+    assert bot_env.reads == 0
+    sender.put(event(i=1))                      # too early: only in the local log
+    bot_env.known = True
+    sender.put(event(i=2))
+    reads = bot_env.reads
+    sender.put(event(i=3))
+    sender.close()
+    assert [r["i"] for r in otlp_server.records] == [2, 3] and bot_env.reads == reads
+
+
+def test_a_missing_address_is_reported_once(bot_env, caplog):
+    sender = LateExporter()
+    sender.put(event(i=1))
+    reads = bot_env.reads
+    sender.put(event(i=2))
+    sender.close()
+    assert caplog.text.count("OTEL_EXPORTER_OTLP_LOGS_ENDPOINT") == 1 and bot_env.reads == reads
+
+
+def test_nothing_is_sent_after_close(bot_env, otlp_server):
+    bot_env.env["OTEL_EXPORTER_OTLP_LOGS_ENDPOINT"] = otlp_server.url
+    sender = LateExporter()
+    sender.close()
+    sender.put(event())
+    assert bot_env.reads == 0 and not otlp_server.requests
+
+
+def test_events_arriving_together_share_one_exporter(bot_env, otlp_server):
+    bot_env.env["OTEL_EXPORTER_OTLP_LOGS_ENDPOINT"] = otlp_server.url + "/v1/logs"
+    sender, start = LateExporter(), threading.Barrier(8)
+
+    def put(i):
+        start.wait()
+        sender.put(event(i=i))
+
+    threads = [threading.Thread(target=put, args=(i,)) for i in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    sender.close()
+    assert sorted(r["i"] for r in otlp_server.records) == list(range(8))
 
 
 # ---- what is sent ----------------------------------------------------------------------------------------

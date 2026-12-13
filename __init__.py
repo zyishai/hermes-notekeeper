@@ -112,17 +112,6 @@ def _search_schema(description: str) -> dict:
     return {**VAULT_SEARCH, "description": f"{VAULT_SEARCH['description']} The vault: {about}"} if about else VAULT_SEARCH
 
 
-def _exporter(cfg, env_file: Path):
-    if not cfg.send_logs:
-        return None
-    target = _otlp.target(env_file)
-    if target is None:
-        log.warning("hermes-notekeeper: send_logs is on, but there is no address to send to. "
-                    "Set OTEL_EXPORTER_OTLP_LOGS_ENDPOINT in %s.", env_file)
-        return None
-    return _otlp.Exporter(*target)
-
-
 def register(ctx):
     cfg = load_config(ctx.get_config, warn=log.warning)
     if not cfg.vault.is_dir():
@@ -133,7 +122,7 @@ def register(ctx):
     def redact(text):
         return ctx.redact_text(text, force=True)
 
-    tel = Telemetry(log_path, getattr(ctx, "profile_name", "default"), _exporter(cfg, hermes_home / ".env"))
+    tel = Telemetry(log_path, getattr(ctx, "profile_name", "default"), _otlp.LateExporter() if cfg.send_logs else None)
     sent = _recall.SentChunks(cfg.max_sessions)
 
     # ---- tools -------------------------------------------------------------

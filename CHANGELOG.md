@@ -4,6 +4,11 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor v
 
 ## Unreleased
 
+### Changed
+
+- The log address is read through Hermes instead of straight from the bot's `.env`. It is looked up on the bot's
+  first message, so a missing address is now reported then and not at startup.
+
 ### Fixed
 
 - The guide for sending logs now uses the `OTEL_EXPORTER_OTLP_LOGS_` names. Other parts of Hermes can pick up the

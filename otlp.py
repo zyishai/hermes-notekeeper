@@ -1,8 +1,6 @@
 """Sends events as log records to an OpenTelemetry endpoint (OTLP over HTTP, JSON encoding).
 
-The address and headers come from the standard OpenTelemetry variables. Hermes does not export the
-bot's .env into the process environment, so they are also read from that file; real environment
-variables win.
+The address and headers come from the standard OpenTelemetry variables in the bot's .env, read through Hermes:
   OTEL_EXPORTER_OTLP_ENDPOINT        base address, e.g. http://127.0.0.1:4318 (/v1/logs is added)
   OTEL_EXPORTER_OTLP_LOGS_ENDPOINT   full address for logs, used as it is
   OTEL_EXPORTER_OTLP_HEADERS         e.g. Authorization=Basic%20abc,x-team=notes
@@ -12,22 +10,18 @@ import atexit
 import json
 import logging
 import queue
-import re
 import threading
 import time
 import urllib.error
 import urllib.request
 from contextlib import suppress
 from datetime import datetime
-from os import environ
-from pathlib import Path
 from urllib.parse import unquote
 
 log = logging.getLogger(__name__)
 
 THREAD_NAME = "hermes-notekeeper-otlp"
 _PREFIX = "OTEL_EXPORTER_OTLP_"
-_NAMES = {_PREFIX + name for name in ("ENDPOINT", "LOGS_ENDPOINT", "HEADERS", "LOGS_HEADERS")}
 _INFO = 9                               # OpenTelemetry's severity number for INFO
 _BATCH = 200
 _COLLECT_S = 2.0
@@ -47,32 +41,18 @@ _OPENER = urllib.request.build_opener(_NoRedirects)
 
 # ---- settings ----------------------------------------------------------------------------------------
 
-def target(env_file=None):
+def target():
     """(address, headers) to send logs to, or None if no http(s) endpoint is set."""
-    env = _variables(env_file)
-    base = env.get(_PREFIX + "ENDPOINT", "").rstrip("/")
-    url = env.get(_PREFIX + "LOGS_ENDPOINT") or f"{base}/v1/logs"
+    url = _setting("LOGS_ENDPOINT") or _setting("ENDPOINT").rstrip("/") + "/v1/logs"
     if not url.startswith(("http://", "https://")):
         return None
-    return url, _headers(env.get(_PREFIX + "LOGS_HEADERS") or env.get(_PREFIX + "HEADERS", ""))
+    return url, _headers(_setting("LOGS_HEADERS") or _setting("HEADERS"))
 
 
-def _variables(env_file) -> dict:
-    found = {}
-    if env_file:
-        with suppress(OSError):
-            for raw in Path(env_file).expanduser().read_text(encoding="utf-8-sig", errors="replace").splitlines():
-                name, equals, value = raw.strip().removeprefix("export ").partition("=")
-                if equals and name.strip() in _NAMES:
-                    found[name.strip()] = _env_value(value.strip())
-    return found | {name: environ[name] for name in _NAMES if environ.get(name)}
-
-
-def _env_value(raw: str) -> str:
-    """A .env value without its quotes or a trailing comment."""
-    if raw[:1] in ("'", '"') and (end := raw.find(raw[0], 1)) != -1:
-        return raw[1:end]
-    return re.split(r"\s#", raw, maxsplit=1)[0].strip()
+def _setting(name: str) -> str:
+    """One of the variables above, for the bot being served. Raises RuntimeError when Hermes can't tell which bot that is."""
+    from agent.secret_scope import get_secret
+    return (get_secret(_PREFIX + name) or "").strip()
 
 
 def _headers(text: str) -> dict:
@@ -199,6 +179,44 @@ class Exporter:
             with suppress(queue.Full):
                 self._queue.put(None, timeout=1)
             atexit.unregister(self.flush)
+
+
+class LateExporter:
+    """An Exporter that looks up its address on the first event. Hermes can't always read a bot's .env
+    while it loads plugins, but it can once the bot is answering."""
+
+    def __init__(self):
+        self._exporter = None
+        self._done = False              # the address was looked up, or close() was called
+        self._lock = threading.Lock()
+
+    def put(self, event: dict) -> None:
+        if not self._done:
+            self._connect()
+        if self._exporter:
+            self._exporter.put(event)
+
+    def _connect(self) -> None:
+        with self._lock:
+            if self._done:
+                return
+            try:
+                found = target()
+            except Exception as exc:    # too early: try again on the next event
+                log.debug("hermes-notekeeper: can't read the log address yet (%s)", type(exc).__name__)
+                return
+            if found:
+                self._exporter = Exporter(*found)
+            else:
+                log.warning("hermes-notekeeper: send_logs is on, but there is no address to send to. "
+                            "Set %sLOGS_ENDPOINT in the bot's .env.", _PREFIX)
+            self._done = True
+
+    def close(self) -> None:
+        with self._lock:
+            self._done = True
+        if self._exporter:
+            self._exporter.close()
 
 
 def _rejected(body: bytes):

@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -31,6 +32,7 @@ def hermetic(monkeypatch, tmp_path_factory):
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setitem(sys.modules, "hermes_constants", None)      # bot_home() falls back to $HERMES_HOME
     monkeypatch.setenv("HERMES_HOME", str(home / "hermes"))
+    monkeypatch.setitem(sys.modules, "agent.secret_scope", SimpleNamespace(get_secret=os.environ.get))
     return home
 
 

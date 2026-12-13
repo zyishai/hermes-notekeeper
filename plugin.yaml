@@ -6,6 +6,12 @@ license: MIT
 homepage: https://github.com/zyishai/hermes-notekeeper
 tags: [memory, obsidian, markdown, search, qmd]
 requires_hermes: ">=1.0.2"
+optional_env:
+  - name: OTEL_EXPORTER_OTLP_LOGS_ENDPOINT
+    description: "Where to send the step log when send_logs is on, e.g. http://127.0.0.1:4318/v1/logs"
+  - name: OTEL_EXPORTER_OTLP_LOGS_HEADERS
+    description: "Headers for that address, e.g. Authorization=Basic%20..."
+    password: true
 provides_tools:
   - vault_search
   - vault_read
