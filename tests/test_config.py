@@ -19,7 +19,7 @@ def load(**settings):
 
 def test_defaults_are_neutral():
     cfg, warnings = load()
-    assert cfg == Config() and warnings == []
+    assert cfg == Config() and warnings == [] and cfg.unusable == ()
     assert (cfg.recall_k, cfg.max_inject_chars, cfg.max_unanchored, cfg.recall_budget_s) == (6, 7500, 4, 4.0)   # docs/EVAL.md
     assert cfg.vault_path == "~/vault" and cfg.exclude_auto_inject == [] and cfg.write_enabled is False
 
@@ -49,7 +49,7 @@ def test_values_are_read(name, value, expected):
 def test_unusable_values_keep_the_default_and_are_reported(name, value):
     cfg, warnings = load(**{name: value})
     assert getattr(cfg, name) == getattr(Config(), name)
-    assert len(warnings) == 1 and f"the setting {name} can't be used" in warnings[0]
+    assert cfg.unusable == (name,) and len(warnings) == 1 and f"the setting {name} can't be used" in warnings[0]
 
 
 def test_the_docs_list_every_setting_with_its_default():

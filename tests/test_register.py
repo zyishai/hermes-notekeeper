@@ -95,6 +95,11 @@ def test_section_follows_the_write_switch_without_a_restart(plugin):
     assert "read-only copy" in section(ctx)
 
 
+def test_section_is_read_only_while_a_write_setting_is_broken(plugin):
+    ctx, _ = plugin(write_enabled=True, write_ssh_key="k", write_protected="[broken")
+    assert "read-only copy" in section(ctx)
+
+
 def test_section_always_fits_the_limit(plugin):
     ctx, _ = plugin(write_enabled=True, write_ssh_key="k", write_protected=[f"Folder number {i}/" for i in range(60)])
     text = section(ctx)

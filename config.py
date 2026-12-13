@@ -74,6 +74,8 @@ class Config:
     send_logs: bool = False                        # also send the step log to an OpenTelemetry endpoint (see otlp.py)
     max_sessions: int = 500                        # sessions remembered for dedupe
 
+    unusable = ()                                  # names of settings that were given a value that can't be used
+
     @property
     def vault(self) -> Path:
         return Path(self.vault_path).expanduser()
@@ -139,7 +141,8 @@ def load_config(get=None, warn=None) -> Config:
     """Build a Config; `get(key, default)` is ctx.get_config (None in tests).
 
     Values are converted to each setting's type, so a quoted "false" turns a switch off.
-    A value that can't be used keeps the default, and `warn(message)` is told about it.
+    A value that can't be used keeps the default and is named in `Config.unusable`, and
+    `warn(message)` is told about it.
     """
     cfg = Config()
     if get is None:
@@ -154,6 +157,7 @@ def load_config(get=None, warn=None) -> Config:
                 _check(f.name, value)
                 setattr(cfg, f.name, value)
         except Exception as exc:
+            cfg.unusable += (f.name,)
             if warn:
                 warn(f"hermes-notekeeper: the setting {f.name} can't be used ({exc}); using the default instead")
     return cfg

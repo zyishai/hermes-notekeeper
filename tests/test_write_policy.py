@@ -65,6 +65,35 @@ def test_policy_refusals(writer, remote, op, settings, kw, reason, message):
 
 
 @pytest.mark.parametrize("op", sorted(OPS))
+@pytest.mark.parametrize("name, value", [
+    ("write_protected", '["Private", '), ("write_protected", {"Private": True}), ("write_gitleaks_bin", ["gitleaks"]),
+    ("write_branch", ["bot"]), ("write_author_email", "nobody"), ("write_max_destructive_per_day", "few"),
+    ("vault_path", "vault"), ("eval_hide", 7),
+])
+def test_a_broken_setting_stops_writing(writer, remote, op, name, value):
+    clone, _ = remote
+    before = origin_head(clone)
+    w = writer(**{name: value})
+    result = json.loads(getattr(w, op)({"summary": "test", **OPS[op]}, session_id="s1"))
+    assert refused(result, "Writing to the vault is off until the user fixes these hermes-notekeeper settings, "
+                           f"which can't be used as they are: {name}.")
+    assert w.events[0]["reason"] == "bad_settings" and origin_head(clone) == before
+
+
+def test_writing_follows_a_setting_that_breaks_and_is_fixed(writer):
+    w = writer(write_protected=["Private/"])
+    assert call(w.create, path="A.md", content="x")["ok"]
+    w.ctx.settings["write_protected"] = "[broken"
+    assert "write_protected" in call(w.create, path="B.md", content="x")["error"]
+    w.ctx.settings["write_protected"] = ["Private/"]
+    assert call(w.create, path="B.md", content="x")["ok"]
+
+
+def test_a_broken_setting_that_writing_does_not_use_is_no_reason_to_stop(writer):
+    assert call(writer(recall_k="many").create, path="A.md", content="x")["ok"]
+
+
+@pytest.mark.parametrize("op", sorted(OPS))
 @pytest.mark.parametrize("summary", [None, "", "   \n", 7, ["x"]])
 def test_summary_is_required(writer, remote, op, summary):
     clone, _ = remote

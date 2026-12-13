@@ -15,7 +15,9 @@ plugins:
 
 Anything you leave out uses the default. Values are read as the setting's type, so `"false"`, `off`
 and `0` all turn a switch off. A list can also be written as text with commas (`AGENTS.md, Private/`). A
-value that can't be used keeps the default, and the Hermes log says so when the gateway starts.
+value that can't be used keeps the default, and the Hermes log says so when the gateway starts. If it is
+`vault_path`, `eval_hide` or one of the `write_*` settings, the bot also can't write until you fix it, because the
+default may allow more than you meant to.
 
 The `write_*` settings are read on every call, so changing them (for example turning writing off)
 needs no restart. The others are read when the gateway starts.

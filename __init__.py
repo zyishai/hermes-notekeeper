@@ -218,7 +218,7 @@ def register(ctx):
 
     def vault_section(info=None):
         settings = writer.settings()
-        if not settings.write_enabled:
+        if not settings.write_enabled or _write_tools.broken_write_settings(settings):
             return READ_ONLY_SECTION.format(vault=folder)
         room = _SECTION_CHARS - len(WRITE_SECTION.format(vault=folder, protected=""))
         return WRITE_SECTION.format(vault=folder, protected=_listed(settings.write_protected, room))

@@ -130,6 +130,17 @@ def bot_identity(hermes_home: Path, profile: str):
     return name, f"{name} (bot)"
 
 
+def _is_live(name: str) -> bool:
+    """True for settings that are read again on every call."""
+    return name.startswith("write_")
+
+
+def broken_write_settings(cfg) -> list:
+    """Settings that decide where and what the bot may write, but hold a value that can't be used. Their
+    defaults could be looser than what the user meant, so writing waits until they are fixed."""
+    return [name for name in cfg.unusable if _is_live(name) or name in ("vault_path", "eval_hide")]
+
+
 def log_args(tool_name: str, args):
     """Tool arguments for the step log. Write-tool calls, direct or through Hermes's tool_call
     bridge, keep only their path, new_path and summary; every other value becomes its size."""
@@ -206,11 +217,10 @@ class Writer:
 
     def settings(self):
         """The plugin settings with the write_* ones read now, so changing them needs no restart."""
-        try:
-            fresh = load_config(self.ctx.get_config)
-        except Exception:
-            return self.cfg
-        return replace(self.cfg, **{f.name: getattr(fresh, f.name) for f in fields(fresh) if f.name.startswith("write_")})
+        fresh = load_config(self.ctx.get_config)
+        now = replace(self.cfg, **{f.name: getattr(fresh, f.name) for f in fields(fresh) if _is_live(f.name)})
+        now.unusable = (*(n for n in self.cfg.unusable if not _is_live(n)), *(n for n in fresh.unusable if _is_live(n)))
+        return now
 
     # ---- tool handlers -------------------------------------------------------
 
@@ -399,6 +409,9 @@ class Writer:
     def _check_policy(self, kw, cfg) -> None:
         if not cfg.write_enabled:
             raise Refused("disabled", "Writing to the vault is turned off.")
+        if broken := broken_write_settings(cfg):
+            raise Refused("bad_settings", "Writing to the vault is off until the user fixes these hermes-notekeeper "
+                                          f"settings, which can't be used as they are: {', '.join(broken)}.")
         if not cfg.write_ssh_key:
             raise Refused("not_set_up", "Writing to the vault isn't set up yet (no write key).")
         if kw.get("turn_origin") or self._in_fork():
