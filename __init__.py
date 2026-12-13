@@ -118,7 +118,7 @@ def _exporter(cfg, env_file: Path):
     target = _otlp.target(env_file)
     if target is None:
         log.warning("hermes-notekeeper: send_logs is on, but there is no address to send to. "
-                    "Set OTEL_EXPORTER_OTLP_ENDPOINT in %s.", env_file)
+                    "Set OTEL_EXPORTER_OTLP_LOGS_ENDPOINT in %s.", env_file)
         return None
     return _otlp.Exporter(*target)
 

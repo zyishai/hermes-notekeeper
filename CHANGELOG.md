@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor version may change defaults.
 
+## Unreleased
+
+### Fixed
+
+- The guide for sending logs now uses the `OTEL_EXPORTER_OTLP_LOGS_` names. Other parts of Hermes can pick up the
+  general `OTEL_EXPORTER_OTLP_ENDPOINT`, and may send whole conversations there. If you set it only for this
+  plugin, rename it.
+
 ## 0.4.0 (2026-12-13)
 
 First public release.

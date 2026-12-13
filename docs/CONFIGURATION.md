@@ -104,13 +104,17 @@ in JSON, such as OpenObserve.
 2. Put the address in the bot's `.env`, using the standard OpenTelemetry names:
 
    ```bash
-   OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
+   OTEL_EXPORTER_OTLP_LOGS_ENDPOINT=http://127.0.0.1:4318/v1/logs
    # only if your endpoint needs headers; write a space as %20
-   OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic%20...
+   OTEL_EXPORTER_OTLP_LOGS_HEADERS=Authorization=Basic%20...
    ```
 
-`/v1/logs` is added to the address. To give the full address yourself, use `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT`.
-`OTEL_EXPORTER_OTLP_LOGS_HEADERS` replaces the headers for logs only. gRPC (usually port 4317) is not supported.
+> [!WARNING]
+> Keep the `LOGS_` in these names. The plugin also understands the general `OTEL_EXPORTER_OTLP_ENDPOINT` (it adds
+> `/v1/logs`) and `OTEL_EXPORTER_OTLP_HEADERS`, but other parts of Hermes can use those too, and may send whole
+> conversations to that address.
+
+gRPC (usually port 4317) is not supported.
 
 Both steps are needed on purpose: the address may already be there for another program, and that alone should
 never send your notes' names and searches anywhere. If the endpoint is down, log records are dropped and the

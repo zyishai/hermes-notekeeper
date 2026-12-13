@@ -369,7 +369,7 @@ def test_logs_are_sent_only_when_asked_to(vault_dir, hermetic, otlp_server):
 
 def test_sending_without_an_address_is_reported(vault_dir, caplog):
     hermes_notekeeper.register(Ctx({"vault_path": str(vault_dir), "send_logs": True}))
-    assert "OTEL_EXPORTER_OTLP_ENDPOINT" in caplog.text
+    assert "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT" in caplog.text
 
 
 def test_the_real_home_is_never_used(hermetic):
