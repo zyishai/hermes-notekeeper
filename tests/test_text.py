@@ -164,12 +164,3 @@ def test_protected_list_is_shortened_to_fit():
     text = _listed([f"Folder {i}/" for i in range(40)], 100)
     assert len(text) <= 100 and text.endswith("more")
     assert _listed([], 100) == "none"
-
-
-@pytest.mark.parametrize("settings, expected", [
-    ({"write_max_destructive_per_session": 5}, 5),
-    ({"write_max_destructive_per_session": 5, "write_max_destructive_per_day": 8}, 8),
-])
-def test_old_name_of_the_destructive_limit_still_works(settings, expected):
-    cfg = config.load_config(lambda key, default: settings.get(key, default))
-    assert cfg.write_max_destructive_per_day == expected

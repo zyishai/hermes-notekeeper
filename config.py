@@ -85,8 +85,6 @@ FALSE_WORDS = {"false", "no", "off", "0"}
 _TRUE = {"true", "yes", "on", "1"}
 _FALSE = FALSE_WORDS | {""}
 
-_OLD_NAMES = {"write_max_destructive_per_day": "write_max_destructive_per_session"}
-
 _ZERO_ALLOWED = {"max_unanchored", "write_max_destructive_per_day", "query_assistant_chars", "min_score_hybrid",
                  "min_score_bm25", "write_lock_wait_s"}
 _MINIMUM = {"max_inject_chars": 800, "max_chunk_chars": 100}
@@ -150,8 +148,6 @@ def load_config(get=None, warn=None) -> Config:
     for f in fields(Config):
         try:
             value = get(f.name, None)
-            if value is None and f.name in _OLD_NAMES:
-                value = get(_OLD_NAMES[f.name], None)
             if value is not None:
                 value = _coerce(value, getattr(cfg, f.name))
                 _check(f.name, value)
