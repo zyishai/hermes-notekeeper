@@ -16,7 +16,7 @@ from helpers import git
 
 ROOT = Path(__file__).resolve().parents[1]
 DEPLOY = ROOT / "deploy"
-UNITS = ("qmd-daemon.service", "vault-sync.service", "vault-sync.timer", "vault-sync.path")
+UNITS = ("qmd-daemon.service", *(f"hermes-notekeeper-sync.{kind}" for kind in ("service", "timer", "path")))
 
 pytestmark = pytest.mark.skipif(not shutil.which("bash"), reason="the install script needs bash")
 
@@ -86,31 +86,31 @@ def server(tmp_path, remote, hermetic):
     return Server(tmp_path, remote[0], hermetic)
 
 
-ALL_FILES = sorted([*(f"etc/systemd/system/{u}" for u in UNITS), "usr/local/bin/vault-sync.sh"])
+ALL_FILES = sorted([*(f"etc/systemd/system/{u}" for u in UNITS), "usr/local/bin/hermes-notekeeper-sync.sh"])
 
 
 def test_a_first_install(server):
     code, out = server.run("--yes")
     assert code == 0, out
     assert server.installed == ALL_FILES
-    assert f"User={server.user}\n" in server.unit("vault-sync.service") and f"HOME={server.home}\n" in server.unit("qmd-daemon.service")
+    assert f"User={server.user}\n" in server.unit("hermes-notekeeper-sync.service") and f"HOME={server.home}\n" in server.unit("qmd-daemon.service")
     for name in UNITS:
-        assert not re.search(r"@[A-Z_]+@|/hermes", server.unit(name)), name
-    sync = server.unit("vault-sync.service")
+        assert not re.search(r"@[A-Z_]+@|/home/hermes", server.unit(name)), name
+    sync = server.unit("hermes-notekeeper-sync.service")
     assert f"Environment=VAULT_DIR={server.vault}\nEnvironment=VAULT_BRANCH=main\nEnvironment=QMD_BIN={server.bin.resolve()}/qmd\n" in sync
     assert f"ReadWritePaths={server.vault} {server.home}/.cache/qmd {server.home}/.config/qmd\n" in sync
     assert f"Environment=PATH={server.bin.resolve()}:" in sync and "GIT_SSH_COMMAND" not in sync and "deploy key" not in sync
     assert f"--host 127.0.0.1 --port {server.port}\n" in server.unit("qmd-daemon.service")
-    assert f"PathChanged={server.vault}/.git/vault-written\n" in server.unit("vault-sync.path")
-    assert (server.root / "usr/local/bin/vault-sync.sh").stat().st_mode & 0o777 == 0o755
+    assert f"PathChanged={server.vault}/.git/vault-written\n" in server.unit("hermes-notekeeper-sync.path")
+    assert (server.root / "usr/local/bin/hermes-notekeeper-sync.sh").stat().st_mode & 0o777 == 0o755
     assert (server.home / ".cache/qmd").is_dir() and (server.home / ".config/qmd").is_dir()
     for hook in ("pre-commit", "pre-push"):
         assert os.access(server.vault / ".git/hooks" / hook, os.X_OK)
     calls = [c for c in server.calls.read_text().splitlines() if c.startswith("systemctl")]
     assert calls[-4:] == ["systemctl daemon-reload",
-                          "systemctl enable --quiet qmd-daemon.service vault-sync.timer vault-sync.path",
-                          "systemctl restart qmd-daemon.service vault-sync.timer vault-sync.path",
-                          "systemctl start --no-block vault-sync.service"]
+                          "systemctl enable --quiet qmd-daemon.service hermes-notekeeper-sync.timer hermes-notekeeper-sync.path",
+                          "systemctl restart qmd-daemon.service hermes-notekeeper-sync.timer hermes-notekeeper-sync.path",
+                          "systemctl start --no-block hermes-notekeeper-sync.service"]
     assert f"vault_path: {server.vault}\n" in out and f"daemon_url: http://127.0.0.1:{server.port}\n" in out
 
 
@@ -122,7 +122,7 @@ def test_options_reach_the_units(server, tmp_path):
     server.qmd(collection="work")
     code, out = server.run("--yes", "--key", str(key), "--branch", "notes", "--collection", "work", "--gpu")
     assert code == 0, out
-    sync = server.unit("vault-sync.service")
+    sync = server.unit("hermes-notekeeper-sync.service")
     assert f'Environment="GIT_SSH_COMMAND=ssh -i {key} -o IdentitiesOnly=yes -o BatchMode=yes"\n' in sync
     assert "VAULT_BRANCH=notes\n" in sync and "FORCE_CPU" not in sync + server.unit("qmd-daemon.service")
     assert "collection: work\n" in out
@@ -137,11 +137,51 @@ def test_running_again_changes_nothing(server):
 
 def test_a_changed_file_is_replaced_and_the_old_one_kept(server):
     server.run("--yes")
-    unit = server.root / "etc/systemd/system/vault-sync.timer"
+    unit = server.root / "etc/systemd/system/hermes-notekeeper-sync.timer"
     unit.write_text("my own timer\n")
     code, out = server.run("--yes")
-    kept, = unit.parent.glob("vault-sync.timer.*.bak")
+    kept, = unit.parent.glob("hermes-notekeeper-sync.timer.*.bak")
     assert code == 0 and "replace" in out and kept.read_text() == "my own timer\n" and "OnUnitActiveSec" in unit.read_text()
+
+
+def old_sync_job(server, vault):
+    """The sync job as it was called before 0.5.0, with the owner's own override and log address."""
+    units, scripts = server.root / "etc/systemd/system", server.root / "usr/local/bin"
+    (units / "vault-sync.service.d").mkdir(parents=True)
+    scripts.mkdir(parents=True)
+    (units / "vault-sync.service").write_text(f"ExecStart=/usr/local/bin/vault-sync.sh\nEnvironment=VAULT_DIR={vault}\n")
+    (units / "vault-sync.service.d/override.conf").write_text("mine\n")
+    for file in (units / "vault-sync.timer", units / "vault-sync.path", scripts / "vault-sync.sh"):
+        file.write_text("old\n")
+    (server.root / "etc/vault-sync.env").write_text("address\n")
+
+
+def test_a_sync_job_with_the_old_name_is_replaced(server):
+    old_sync_job(server, server.vault)
+    code, out = server.run("--yes")
+    assert code == 0 and out.count("  retire   ") == 4, out
+    left = [f for f in server.installed if "vault-sync" in f]
+    assert len(left) == 4 and all(f.endswith(".bak") for f in left)
+    assert server.unit("hermes-notekeeper-sync.service.d/override.conf") == "mine\n"
+    assert (server.root / "etc/hermes-notekeeper-sync.env").read_text() == "address\n"
+    calls = server.calls.read_text().splitlines()
+    stopped = [calls.index(f"systemctl disable --quiet --now vault-sync.{kind}") for kind in ("service", "timer", "path")]
+    assert max(stopped) < calls.index("systemctl daemon-reload")
+    assert "retire" not in server.run("--yes")[1]
+
+
+def test_a_dry_run_leaves_the_old_sync_job_alone(server):
+    old_sync_job(server, server.vault)
+    before = server.installed
+    code, out = server.run("--dry-run")
+    assert code == 0 and "  retire   " in out and server.installed == before
+
+
+def test_a_vault_sync_job_for_another_folder_stays(server, tmp_path):
+    old_sync_job(server, tmp_path / "other")
+    code, out = server.run("--yes")
+    assert code == 0 and "retire" not in out and server.unit("vault-sync.timer") == "old\n"
+    assert "vault-sync.service" not in server.calls.read_text().replace("hermes-notekeeper-sync", "")
 
 
 def test_your_own_hooks_stay(server):
@@ -150,6 +190,13 @@ def test_your_own_hooks_stay(server):
     code, out = server.run("--yes")
     assert code == 0 and hook.read_text() == "mine" and "is yours and stays" in out
     assert (server.vault / ".git/hooks/pre-push").exists()
+
+
+def test_a_hook_from_an_older_version_is_replaced(server):
+    new, hook = (DEPLOY / "hooks/pre-commit").read_text(), server.vault / ".git/hooks/pre-commit"
+    hook.write_text(new.replace("notes_create", "vault_create_note"))
+    code, out = server.run("--yes")
+    assert code == 0 and "older version of this hook" in out and hook.read_text() == new
 
 
 def test_a_shared_hooks_folder_is_not_touched(server, tmp_path):
@@ -301,5 +348,4 @@ def test_help():
 def test_the_script_and_docs_name_the_current_version():
     version = re.search(r"^version: (\S+)", (ROOT / "plugin.yaml").read_text(), re.M)[1]
     assert f'VERSION="{version}"' in (DEPLOY / "install.sh").read_text()
-    for doc in ("docs/INSTALL.md", "README.md"):
-        assert set(re.findall(r"hermes-notekeeper/v([\d.]+)/", (ROOT / doc).read_text())) <= {version}
+    assert set(re.findall(r"hermes-notekeeper/v([\d.]+)/", (ROOT / "README.md").read_text())) == {version}

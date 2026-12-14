@@ -1,4 +1,4 @@
-"""deploy/vault-sync.sh and the write tools share one lock on the clone."""
+"""deploy/hermes-notekeeper-sync.sh and the write tools share one lock on the clone."""
 import fcntl
 import json
 import os
@@ -11,7 +11,7 @@ import pytest
 
 from hermes_notekeeper import gitops
 
-SCRIPT = Path(__file__).resolve().parents[1] / "deploy" / "vault-sync.sh"
+SCRIPT = Path(__file__).resolve().parents[1] / "deploy" / "hermes-notekeeper-sync.sh"
 
 pytestmark = pytest.mark.skipif(not shutil.which("bash"), reason="the sync script needs bash")
 
@@ -222,7 +222,7 @@ def test_the_result_is_sent_to_an_opentelemetry_endpoint(sync, otlp_server, tmp_
     assert request["headers"]["Authorization"] == "Basic YTpi==" and request["headers"]["x-path"] == "C:\\\\new%"
     assert {**line, "duration_ms": 0} == {k: v for k, v in {**record, "duration_ms": 0}.items()
                                          if k not in ("service", "ns", "severity", "body")}
-    assert (record["service"], record["body"], record["severity"]) == ("vault-sync", "vault_sync", 9) and record["ns"] > 10**18
+    assert (record["service"], record["body"], record["severity"]) == ("hermes-notekeeper-sync", "sync", 9) and record["ns"] > 10**18
 
 
 def test_a_failed_post_does_not_fail_the_sync(sync, otlp_server):

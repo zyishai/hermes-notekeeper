@@ -32,9 +32,9 @@ log_json() {
   local dur=$(( $(now_ms) - START_MS )) host detail
   host=$(hostname)
   detail=$(printf '%s' "$DETAIL" | tr -d '"\\' | tr '\000-\037' ' ' | cut -c1-300)
-  printf '{"source":"vault-sync","host":"%s","status":"%s","before":"%s","after":"%s","dirty_reset":%s,"indexed":"%s","lock_wait_ms":%s,"duration_ms":%s,"detail":"%s"}\n' \
+  printf '{"source":"hermes-notekeeper-sync","host":"%s","status":"%s","before":"%s","after":"%s","dirty_reset":%s,"indexed":"%s","lock_wait_ms":%s,"duration_ms":%s,"detail":"%s"}\n' \
     "$host" "$STATUS" "$BEFORE" "$AFTER" "$DIRTY" "$INDEXED" "$LOCK_WAIT_MS" "$dur" "$detail"
-  send_log "$(text_attribute source vault-sync),$(text_attribute host "$host"),$(text_attribute status "$STATUS"),$(
+  send_log "$(text_attribute source hermes-notekeeper-sync),$(text_attribute host "$host"),$(text_attribute status "$STATUS"),$(
     text_attribute before "$BEFORE"),$(text_attribute after "$AFTER"),$(text_attribute indexed "$INDEXED"),$(
     text_attribute detail "$detail"),$(number_attribute dirty_reset "$DIRTY"),$(
     number_attribute lock_wait_ms "$LOCK_WAIT_MS"),$(number_attribute duration_ms "$dur")" || true
@@ -52,8 +52,8 @@ send_log() {
   tr ',' '\n' <<<"$headers" | while IFS= read -r item; do
     [[ $item != *=* ]] || printf '%s: %b\n' "${item%%=*}" "$(sed 's/\\/\\\\/g; s/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g' <<<"${item#*=}")"
   done | curl -fsS -m 5 -o /dev/null -H @- -H 'Content-Type: application/json' --data-binary @<(printf \
-    '{"resourceLogs":[{"resource":{"attributes":[%s]},"scopeLogs":[{"scope":{"name":"vault-sync"},"logRecords":[{"timeUnixNano":"%s000000","severityNumber":9,"severityText":"INFO","body":{"stringValue":"vault_sync"},"attributes":[%s]}]}]}]}' \
-    "$(text_attribute service.name vault-sync)" "$(now_ms)" "$1") "$url"
+    '{"resourceLogs":[{"resource":{"attributes":[%s]},"scopeLogs":[{"scope":{"name":"hermes-notekeeper-sync"},"logRecords":[{"timeUnixNano":"%s000000","severityNumber":9,"severityText":"INFO","body":{"stringValue":"sync"},"attributes":[%s]}]}]}]}' \
+    "$(text_attribute service.name hermes-notekeeper-sync)" "$(now_ms)" "$1") "$url"
 }
 trap 'rc=$?; [[ $STATUS == failed && -z $DETAIL ]] && DETAIL="exit $rc at line $LINENO"; log_json; exit $rc' EXIT
 

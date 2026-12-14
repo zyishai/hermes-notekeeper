@@ -56,16 +56,20 @@ jobs:
           esac
           EOF
           sudo chmod 755 /usr/local/bin/qmd
-      - run: sudo bash deploy/install.sh --vault ~/vault --yes
+      - name: Update from 0.4.1, when the sync job was called vault-sync
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/zyishai/hermes-notekeeper/v0.4.1/deploy/install.sh | sudo bash -s -- --vault ~/vault --yes
+          sudo bash deploy/install.sh --vault ~/vault --yes
+          ! systemctl cat vault-sync.service vault-sync.timer vault-sync.path
       - name: The services run and a new commit is synced
         run: |
-          systemctl is-active qmd-daemon.service vault-sync.timer vault-sync.path
-          sudo systemctl start vault-sync.service   # waits for the first sync to end
+          systemctl is-active qmd-daemon.service hermes-notekeeper-sync.timer hermes-notekeeper-sync.path
+          sudo systemctl start hermes-notekeeper-sync.service   # waits for the first sync to end
           git clone -q ~/origin.git ~/elsewhere
           cd ~/elsewhere && echo "more" >> Plan.md && git commit -qam more && git push -q
-          sudo systemctl start vault-sync.service
+          sudo systemctl start hermes-notekeeper-sync.service
           grep more ~/vault/Plan.md
-          sudo journalctl -u vault-sync.service -o cat | grep '"status":"ok"'
+          sudo journalctl -u hermes-notekeeper-sync.service -o cat | grep '"status":"ok"'
           ! git -C ~/vault commit --allow-empty -m no
       - if: failure()
-        run: sudo journalctl -u qmd-daemon.service -u vault-sync.service --no-pager
+        run: sudo journalctl -u qmd-daemon.service -u hermes-notekeeper-sync.service --no-pager

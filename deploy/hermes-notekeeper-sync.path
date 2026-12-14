@@ -5,7 +5,7 @@ Description=Sync the notes vault after the bot writes to it
 
 [Path]
 PathChanged=@VAULT@/.git/vault-written
-Unit=vault-sync.service
+Unit=hermes-notekeeper-sync.service
 
 [Install]
 WantedBy=paths.target

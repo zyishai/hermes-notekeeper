@@ -1,6 +1,6 @@
 """Commit and push vault changes from the mirror clone, one writer at a time.
 
-A sync job resets the same clone (see deploy/vault-sync.sh), so that job and this module both hold
+A sync job resets the same clone (see deploy/hermes-notekeeper-sync.sh), so that job and this module both hold
 .git/vault-git.lock (flock) while they touch the working tree. A change counts as saved only once
 the remote has it; anything else is reset back to origin.
 """

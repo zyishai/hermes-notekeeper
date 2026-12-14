@@ -4,11 +4,14 @@ set -euo pipefail
 
 VERSION="0.4.1"
 DOWNLOAD_URL="https://raw.githubusercontent.com/zyishai/hermes-notekeeper/v$VERSION/deploy"
-UNITS=(qmd-daemon.service vault-sync.service vault-sync.timer vault-sync.path)
-ENABLED=(qmd-daemon.service vault-sync.timer vault-sync.path)
+SYNC="hermes-notekeeper-sync"
+OLD_SYNC="vault-sync"  # its name before 0.5.0
+UNITS=(qmd-daemon.service "$SYNC".{service,timer,path})
+ENABLED=(qmd-daemon.service "$SYNC".{timer,path})
 HOOKS=(pre-commit pre-push)
 UNIT_DIR="${DESTDIR:-}/etc/systemd/system"
 BIN_DIR="${DESTDIR:-}/usr/local/bin"
+ENV_DIR="${DESTDIR:-}/etc"
 
 usage() {
   cat <<'EOF'
@@ -189,8 +192,8 @@ get_files() {
   # Piped into bash, the script is no file, and the current folder must not be mistaken for its own.
   [[ ! -f ${BASH_SOURCE[0]:-} ]] || here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
   mkdir "$WORK/hooks"
-  for file in vault-sync.sh "${UNITS[@]}" "${HOOKS[@]/#/hooks/}"; do
-    if [[ -n $here && -f $here/vault-sync.sh ]]; then
+  for file in "$SYNC.sh" "${UNITS[@]}" "${HOOKS[@]/#/hooks/}"; do
+    if [[ -n $here && -f $here/$SYNC.sh ]]; then
       cp "$here/$file" "$WORK/$file"
     else
       curl --proto '=https' --tlsv1.2 -fsSL "$DOWNLOAD_URL/$file" -o "$WORK/$file" || die "can't download $DOWNLOAD_URL/$file"
@@ -214,7 +217,7 @@ get_files() {
 make_plan() {
   local file target
   TARGETS=()
-  for file in vault-sync.sh "${UNITS[@]}"; do
+  for file in "$SYNC.sh" "${UNITS[@]}"; do
     target="$UNIT_DIR/$file"
     [[ $file != *.sh ]] || target="$BIN_DIR/$file"
     if [[ ! -e $target ]]; then
@@ -226,6 +229,10 @@ make_plan() {
       say "  replace  $target (the old one is kept as $(basename "$target").$STAMP.bak)"
     fi
     TARGETS+=("$file|$target")
+  done
+  find_old_sync
+  for target in ${OLD_FILES[@]+"${OLD_FILES[@]}"}; do
+    say "  retire   $target (kept as $(basename "$target").$STAMP.bak)"
   done
 
   NEW_HOOKS=()
@@ -240,11 +247,40 @@ make_plan() {
       NEW_HOOKS+=("$file")
     elif cmp -s "$WORK/hooks/$file" "$target"; then
       say "  keep     $target"
+    elif [[ $(sed -n 2p "$target") == "$(sed -n 2p "$WORK/hooks/$file")" ]]; then
+      say "  replace  $target (an older version of this hook)"
+      NEW_HOOKS+=("$file")
     else
       note "$target is yours and stays as it is"
     fi
   done
 }
+
+# Sets OLD_FILES to the files of a sync job for this vault that still has the old name.
+find_old_sync() {
+  local target unit="$UNIT_DIR/$OLD_SYNC.service"
+  OLD_FILES=()
+  grep -qsxF "Environment=VAULT_DIR=$VAULT" "$unit" && grep -qsxF "ExecStart=/usr/local/bin/$OLD_SYNC.sh" "$unit" || return 0
+  for target in "$UNIT_DIR/$OLD_SYNC".{service,timer,path} "$BIN_DIR/$OLD_SYNC.sh"; do
+    [[ ! -e $target ]] || OLD_FILES+=("$target")
+  done
+}
+
+# Stops the old sync job and hands your own changes to it over to the new one.
+retire_old_sync() {
+  [[ ${#OLD_FILES[@]} -gt 0 ]] || return 0
+  local target suffix
+  for target in "${OLD_FILES[@]}"; do
+    [[ $target == *.sh ]] || systemctl disable --quiet --now "$(basename "$target")"
+  done
+  for target in "${OLD_FILES[@]}"; do mv "$target" "$target.$STAMP.bak"; done
+  for suffix in service timer path; do
+    move_if_free "$UNIT_DIR/$OLD_SYNC.$suffix.d" "$UNIT_DIR/$SYNC.$suffix.d"
+  done
+  move_if_free "$ENV_DIR/$OLD_SYNC.env" "$ENV_DIR/$SYNC.env"
+}
+
+move_if_free() { [[ ! -e $1 || -e $2 ]] || mv "$1" "$2"; }
 
 confirm() {
   [[ -z $YES ]] || return 0
@@ -274,9 +310,9 @@ start_services() {
   say "Starting the services. The first start can take a few minutes while qmd loads its model."
   systemctl daemon-reload
   systemctl enable --quiet "${ENABLED[@]}"
-  if ! systemctl restart "${ENABLED[@]}" || ! systemctl start --no-block vault-sync.service; then
+  if ! systemctl restart "${ENABLED[@]}" || ! systemctl start --no-block "$SYNC.service"; then
     say "The files are installed, but a service didn't start. To see why:" "" \
-      "  journalctl -u qmd-daemon.service -u vault-sync.service -n 30" >&2
+      "  journalctl -u qmd-daemon.service -u $SYNC.service -n 30" >&2
     exit 1
   fi
 }
@@ -292,7 +328,7 @@ show_next_steps() {
 Done. The search index is now being built in the background. On a server without a GPU the first
 time can take an hour or more. Until then the bot finds notes by keyword only. To follow it:
 
-  journalctl -fu vault-sync.service      a line with "status":"ok" means it is done
+  journalctl -fu $SYNC.service      a line with "status":"ok" means it is done
 
 Next, add this to the bot's config.yaml and restart the gateway:
 
@@ -330,6 +366,7 @@ main() {
   fi
   confirm
   install_files
+  retire_old_sync
   start_services
   show_next_steps
 }

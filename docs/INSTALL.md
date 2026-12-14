@@ -73,12 +73,12 @@ What it installs:
 | File | What it does |
 |---|---|
 | `qmd-daemon.service` | Keeps qmd running on localhost, so searches are fast. Without it the plugin falls back to keyword search. |
-| `vault-sync.service` | Runs `/usr/local/bin/vault-sync.sh`, which resets the clone to the repository and indexes what changed. |
-| `vault-sync.timer` | Starts the sync every 5 minutes. |
-| `vault-sync.path` | Starts the sync right after the bot saves a change. |
+| `hermes-notekeeper-sync.service` | Runs `/usr/local/bin/hermes-notekeeper-sync.sh`, which resets the clone to the repository and indexes what changed. |
+| `hermes-notekeeper-sync.timer` | Starts the sync every 5 minutes. |
+| `hermes-notekeeper-sync.path` | Starts the sync right after the bot saves a change. |
 
-The first sync builds the index in the background. Follow it with `journalctl -fu vault-sync.service`: a line
-with `"status":"ok"` means it is done. To change a service later, use `sudo systemctl edit vault-sync.service`,
+The first sync builds the index in the background. Follow it with `journalctl -fu hermes-notekeeper-sync.service`: a line
+with `"status":"ok"` means it is done. To change a service later, use `sudo systemctl edit hermes-notekeeper-sync.service`,
 so your change survives an update.
 
 If you write your own sync job instead, it must follow two rules so it never collides with the bot's writes:
@@ -195,8 +195,8 @@ sudo bash ~/.hermes/plugins/hermes-notekeeper/deploy/install.sh --vault ~/vault 
 
 ```bash
 hermes plugins remove hermes-notekeeper
-sudo systemctl disable --now vault-sync.timer vault-sync.path qmd-daemon.service
-sudo rm /etc/systemd/system/vault-sync.{service,timer,path} /etc/systemd/system/qmd-daemon.service /usr/local/bin/vault-sync.sh
+sudo systemctl disable --now hermes-notekeeper-sync.timer hermes-notekeeper-sync.path qmd-daemon.service
+sudo rm /etc/systemd/system/hermes-notekeeper-sync.{service,timer,path} /etc/systemd/system/qmd-daemon.service /usr/local/bin/hermes-notekeeper-sync.sh
 sudo systemctl daemon-reload
 rm ~/vault/.git/hooks/pre-commit ~/vault/.git/hooks/pre-push
 ```
@@ -218,5 +218,5 @@ Start with the log, `logs/hermes-notekeeper.jsonl` in the bot's Hermes home.
 | The bot says writing isn't set up | `write_ssh_key` is empty. |
 | The bot says writing is off until settings are fixed | The settings it names have a value that can't be used. The [settings page](CONFIGURATION.md#writing) shows what each one takes. |
 | The bot says the key is read-only | `write_ssh_key` points to the read-only key. |
-| A new note doesn't show up in search | Search follows the next sync. Check `journalctl -u vault-sync.service -n 5`. |
-| `vault-sync` reports `skipped_busy` | The bot was writing for longer than the sync waits. The next run catches up. |
+| A new note doesn't show up in search | Search follows the next sync. Check `journalctl -u hermes-notekeeper-sync.service -n 5`. |
+| `hermes-notekeeper-sync` reports `skipped_busy` | The bot was writing for longer than the sync waits. The next run catches up. |

@@ -123,5 +123,5 @@ Both steps are needed on purpose: the address may already be there for another p
 never send your notes' names and searches anywhere. If the endpoint is down, log records are dropped and the
 bot carries on. The local log stays complete.
 
-The sync job can report its runs the same way. Put the same `OTEL_` lines in `/etc/vault-sync.env`, and make
+The sync job can report its runs the same way. Put the same `OTEL_` lines in `/etc/hermes-notekeeper-sync.env`, and make
 the file readable by root only.

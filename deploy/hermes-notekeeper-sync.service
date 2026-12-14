@@ -1,4 +1,4 @@
-# install.sh fills in the @...@ values. To change a setting later, use `systemctl edit vault-sync.service`.
+# install.sh fills in the @...@ values. To change a setting later, use `systemctl edit hermes-notekeeper-sync.service`.
 [Unit]
 Description=Sync the notes vault from its git remote and re-index qmd
 Wants=network-online.target
@@ -8,7 +8,7 @@ After=network-online.target
 Type=oneshot
 User=@USER@
 Group=@GROUP@
-ExecStart=/usr/local/bin/vault-sync.sh
+ExecStart=/usr/local/bin/hermes-notekeeper-sync.sh
 Environment=HOME=@HOME@
 Environment=PATH=@PATH@
 Environment=VAULT_DIR=@VAULT@
@@ -19,7 +19,7 @@ Environment=QMD_FORCE_CPU=1
 # Read-only deploy key for the vault repository.
 Environment="GIT_SSH_COMMAND=@GIT_SSH_COMMAND@"
 # Optional OTEL_EXPORTER_OTLP_* lines, to send each run's result to an OpenTelemetry endpoint.
-EnvironmentFile=-/etc/vault-sync.env
+EnvironmentFile=-/etc/hermes-notekeeper-sync.env
 # A full first embedding on a slow CPU can take over an hour. The script limits embedding itself.
 TimeoutStartSec=2h
 # Stay out of the bot's way: low CPU share, lower priority, disk I/O only when idle.
