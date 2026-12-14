@@ -195,8 +195,10 @@ What the plugin reads, runs and sends, so you can decide before you install it:
 - Built for Linux servers. macOS works too, but the install script and the services are for systemd. On Windows the bot can
   read but not write.
 - On a move, only `[[wikilinks]]` and `![[embeds]]` are updated. Markdown links like `[text](Note.md)` are not.
-- One vault per bot.
-- Keyword search skips common English words only, and doesn't split Chinese or Japanese text into words.
+- Each bot works with one vault: it searches, reads and writes only that one.
+- Keyword search is tuned for English. It skips only English filler words, and finds less in languages written without
+  spaces between words. If your notes are not mostly English,
+  [pick a multilingual search model](docs/INSTALL.md#2-install-qmd-and-add-the-vault-to-it).
 
 ## Contributing
 
