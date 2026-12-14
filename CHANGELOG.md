@@ -2,6 +2,30 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor version may change defaults.
 
+## 0.5.0 (2026-12-14)
+
+### Before you update
+
+- The bot's tools have new names, so they no longer clash with other vault plugins: `notes_search`, `notes_read`,
+  `notes_create`, `notes_edit`, `notes_move` and `notes_delete`. If your own instructions to the bot name the old
+  `vault_...` tools, change them.
+- In the log, `vault_search`, `vault_read_hidden` and `vault_write` are now `notes_search`, `notes_read_hidden` and
+  `notes_write`. Update any saved searches and dashboards.
+- The sync job is now `hermes-notekeeper-sync` (it was `vault-sync`), and its optional settings file is
+  `/etc/hermes-notekeeper-sync.env`. The old job keeps working with this version. To switch, run the new
+  [install script](docs/INSTALL.md#update), which replaces it and keeps your own overrides.
+- Settings keep their names.
+
+### Added
+
+- The install guide has every step by hand, and the quick install is in the README.
+- [SECURITY.md](SECURITY.md#isolate-your-bot) explains how to isolate a bot from sensitive files on your server.
+
+### Changed
+
+- The install script updates git hooks that came from an older version.
+- `write_max_destructive_per_session`, the old name of `write_max_destructive_per_day`, is no longer read.
+
 ## 0.4.1 (2026-12-13)
 
 ### Added

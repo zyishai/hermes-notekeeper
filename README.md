@@ -93,7 +93,7 @@ qmd collection add ~/vault --name vault && qmd pull
 
 # 2. set up the qmd daemon and the sync job (checks first, then asks)
 #    if the clone uses a deploy key, add: --key ~/.ssh/YOUR-KEY
-curl -fsSL https://raw.githubusercontent.com/zyishai/hermes-notekeeper/v0.4.1/deploy/install.sh | sudo bash -s -- --vault ~/vault
+curl -fsSL https://raw.githubusercontent.com/zyishai/hermes-notekeeper/v0.5.0/deploy/install.sh | sudo bash -s -- --vault ~/vault
 
 # 3. install the plugin
 hermes plugins install zyishai/hermes-notekeeper --enable

@@ -1,5 +1,5 @@
 name: hermes-notekeeper
-version: 0.4.1
+version: 0.5.0
 description: "Gives a Hermes bot a markdown notes vault as memory, via qmd and git. Injects a few relevant note excerpts once per turn (as reference data), gives the model notes_search and notes_read, and lets it create, edit, move and delete notes, each saved as one git commit."
 author: "Yishai Zehavi"
 license: MIT
