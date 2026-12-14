@@ -156,6 +156,26 @@ assumes both:
 
 More in [SECURITY.md](SECURITY.md).
 
+## What it touches
+
+What the plugin reads, runs and sends, so you can decide before you install it:
+
+- **Your notes.** It reads the markdown files in your vault's clone. The excerpts it finds go into the conversation, so
+  your model provider sees them. It also reads the bot's title from its `profile.yaml`, to sign commits.
+- **Network.** It talks to the qmd daemon at the address you set, on localhost by default. With writing on, it fetches
+  from and pushes to your vault's git remote. With `send_logs` on, it sends its log to the OpenTelemetry address you
+  set. Nothing is ever sent to the author of this plugin.
+- **Programs.** It runs `qmd` for keyword search when the daemon doesn't answer, `git` to save changes, and `gitleaks` if
+  you set it up.
+- **Files it writes.** Your vault's clone, when writing is on. In the bot's Hermes home: a log of what the plugin and the
+  bot's tools did, with the start of each tool's arguments but no secrets it recognizes, and a small file that counts
+  moves and deletes. Set `log_tool_args: false` to log only sizes.
+- **Credentials.** It hands the path of your write key to `git` and never opens the key itself. If the vault's address
+  starts with `https://`, `git` uses the login it already has. If your log address needs a login, the plugin gets it
+  from Hermes. It stores none of these.
+- **In the background.** Nothing, except the thread that sends the log when `send_logs` is on. The qmd daemon and the sync
+  job are separate services that you set up yourself.
+
 ## Settings
 
 The ones most people touch:
