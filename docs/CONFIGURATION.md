@@ -64,7 +64,7 @@ The defaults are the settings used in the last run of the [eval](EVAL.md).
 | `tool_budget_s` | `8.0` | Seconds allowed for a `notes_search` call. |
 | `tool_bm25_budget_s` | `2.0` | Seconds allowed for its keyword search fallback. |
 | `read_max_bytes` | `40960` | `notes_read` returns at most this much of a note per call, and tells the bot where to read on. |
-| `eval_hide` | `[]` | Notes or folders hidden from recall and from every tool, as if they were not in the vault. For eval runs only. |
+| `eval_hide` | `[]` | Notes or folders the bot can't find, open or change, as if they were not in the vault. Made for [eval runs](EVAL.md#run-it-on-your-vault), to hide the expected answers from the bot. |
 
 ## Writing
 

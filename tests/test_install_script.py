@@ -128,6 +128,28 @@ def test_options_reach_the_units(server, tmp_path):
     assert "collection: work\n" in out
 
 
+def test_the_steps_in_the_guide_give_the_same_files_as_the_script(server, tmp_path):
+    (server.home / ".ssh").mkdir(exist_ok=True)
+    key = server.home / ".ssh/vault_read"
+    key.write_text("not a real key")
+    code, out = server.run("--yes", "--key", str(key))
+    assert code == 0, out
+    guide = (ROOT / "docs/INSTALL.md").read_text()
+    steps, = (block for block in re.findall(r"```bash\n(.*?)```", guide, re.S) if "@VAULT@" in block)
+    for written, here in (('"/etc/', f'"{tmp_path}/byhand/etc/'),
+                          (" /usr/local/bin/hermes-notekeeper-sync.sh", f" {tmp_path}/byhand/usr/local/bin/hermes-notekeeper-sync.sh"),
+                          ("~/.hermes/plugins/hermes-notekeeper/deploy", str(DEPLOY)),
+                          ("$HOME/vault|", f"{server.vault}|"), ("|8181|", f"|{server.port}|")):
+        steps = steps.replace(written, here)
+    (tmp_path / "byhand/etc/systemd/system").mkdir(parents=True)
+    (tmp_path / "byhand/usr/local/bin").mkdir(parents=True)
+    server.program("sudo", 'exec "$@"')
+    (server.bin / "id").unlink()
+    subprocess.run(["bash", "-euc", steps], check=True, env={**server.env(), "HOME": str(server.home)})
+    for file in ALL_FILES:
+        assert (tmp_path / "byhand" / file).read_text() == (server.root / file).read_text(), file
+
+
 def test_running_again_changes_nothing(server):
     server.run("--yes")
     server.systemctl(active=True)

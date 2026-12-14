@@ -77,7 +77,7 @@ hermes plugins doctor . --ci
 
 ## Releasing
 
-1. Set the new version in `plugin.yaml`, `deploy/install.sh` and the download links in `README.md` and
-   `docs/INSTALL.md`. A test fails if they differ.
+1. Set the new version in `plugin.yaml`, `deploy/install.sh` and the download link in `README.md`. A test fails
+   if they differ.
 2. Date the version in `CHANGELOG.md` and merge.
 3. Tag the commit `vX.Y.Z`. The install script downloads its files from that tag, so never move it.

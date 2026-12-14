@@ -27,15 +27,16 @@ misled by text it reads (in a note, a web page, a message). The safeguards:
 - **A broken setting stops writing.** If `vault_path`, `eval_hide` or a `write_*` setting has a value that can't be
   used, nothing is written until you fix it.
 - **Every change is one git commit**, so it can be reviewed and reverted.
+- **Nothing is half saved.** A change is reported as saved only after the remote confirms the push. If the push fails,
+  the clone is rolled back.
 - **Your own work is not overwritten.** If the clone holds changes that aren't in the repository, the
   write tools refuse to touch it. The sync job does reset it, so give the plugin its own clone.
 - **Logs hold no note text from write calls**, and argument names that look like secrets are redacted.
 
 ## What it does not protect against
 
-- **A bot that can reach the write key.** The key is a file on the same server as the bot. The safeguards above hold
-  only for the plugin's own tools, so a bot that can run commands as the same user can read the key and push to your
-  vault without any of them. [Keep writing safe](docs/INSTALL.md#keep-writing-safe) shows how to prevent that.
+- What the bot does without the plugin's tools, such as commands it runs on your server. See
+  [Isolate your bot](#isolate-your-bot).
 - A misled model can still write wrong or unwanted text into notes it is allowed to change. Review the
   vault's commit history, and protect what matters with `write_protected`.
 - The plugin keeps a log on the server with search queries, note paths and the start of every tool's
@@ -45,4 +46,19 @@ misled by text it reads (in a note, a web page, a message). The safeguards:
 - Text refused as a secret is never committed or pushed, but git may keep a copy of it inside the clone's
   `.git` folder until it cleans up unused data.
 - The qmd daemon is trusted and should listen on localhost only.
-- Anyone who can read the bot's Hermes home can read the write key path and the logs.
+
+## Isolate your bot
+
+By default, Hermes runs the bot's commands directly on your server, as the same user Hermes runs as. The bot can then
+read and change whatever that user can, including Hermes's `.env` and `config.yaml`, your SSH keys and the vault's
+clone. This is how Hermes works with or without this plugin, and
+[its security policy](https://github.com/NousResearch/hermes-agent/blob/main/SECURITY.md#22-the-boundary-os-level-isolation)
+relies on isolation to contain a bot. We recommend it for every bot, and above all for one that can write to your vault:
+
+- **Run the bot's commands in a container.** Set `terminal.backend: docker` in its `config.yaml`. Its file tools then
+  work inside the container too. This plugin keeps working, because it runs inside Hermes and not in the container.
+- **Keep sensitive files out of the container.** Don't mount your `.ssh` folder, the bot's Hermes home or the vault's
+  clone into it. To check, ask the bot to run `ls` on the full path of one of these: it should not find it.
+- **Mind MCP servers.** The ones you add still run on the server itself, outside that container. Running all of Hermes
+  in its own Docker setup keeps them away from the rest of your server, but not from files you put in that container,
+  such as the write key.

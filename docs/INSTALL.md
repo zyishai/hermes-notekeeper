@@ -1,6 +1,10 @@
-# Install
+# Manual installation
 
-This sets up hermes-notekeeper on a Linux server that already runs [Hermes Agent](https://github.com/NousResearch/hermes-agent).
+The quick way is the script in the [README](../README.md#quick-start). This page is for doing each step yourself, on a
+Linux server that already runs [Hermes Agent](https://github.com/NousResearch/hermes-agent). It also covers what comes
+after, whichever way you installed: [turning on writing](#turn-on-writing), [updating](#update),
+[uninstalling](#uninstall) and [fixing problems](#troubleshooting).
+
 Setting it up takes a few minutes. The first indexing then runs in the background, for an hour or more on a
 server without a GPU.
 
@@ -40,59 +44,13 @@ qmd pull                    # downloads the models
 If your notes are not mostly English, pick a multilingual embedding model in `~/.config/qmd/index.yml`
 before you go on. Changing it later means indexing everything again.
 
-## 3. Set up the services
-
-One script sets up the qmd daemon, the job that keeps the clone and the index fresh, and git hooks that stop
-commits made in the clone by mistake. Look first at what it would do:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/zyishai/hermes-notekeeper/v0.4.1/deploy/install.sh -o install.sh
-bash install.sh --vault ~/vault --key ~/.ssh/vault_read --dry-run
-```
-
-Then install:
-
-```bash
-sudo bash install.sh --vault ~/vault --key ~/.ssh/vault_read
-```
-
-Or in one go:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/zyishai/hermes-notekeeper/v0.4.1/deploy/install.sh | sudo bash -s -- --vault ~/vault --key ~/.ssh/vault_read
-```
-
-Before it changes anything, the script checks that git can read the repository without you, that the clone
-holds no work that would be lost, that qmd works and knows the vault, and that the port is free. Then it shows
-the files it will add or replace and asks. Files it replaces are kept next to the new ones.
-`bash install.sh --help` lists the options, for example if qmd is not on root's `PATH` (`--qmd`) or your
-server has a GPU (`--gpu`).
-
-What it installs:
-
-| File | What it does |
-|---|---|
-| `qmd-daemon.service` | Keeps qmd running on localhost, so searches are fast. Without it the plugin falls back to keyword search. |
-| `hermes-notekeeper-sync.service` | Runs `/usr/local/bin/hermes-notekeeper-sync.sh`, which resets the clone to the repository and indexes what changed. |
-| `hermes-notekeeper-sync.timer` | Starts the sync every 5 minutes. |
-| `hermes-notekeeper-sync.path` | Starts the sync right after the bot saves a change. |
-
-The first sync builds the index in the background. Follow it with `journalctl -fu hermes-notekeeper-sync.service`: a line
-with `"status":"ok"` means it is done. To change a service later, use `sudo systemctl edit hermes-notekeeper-sync.service`,
-so your change survives an update.
-
-If you write your own sync job instead, it must follow two rules so it never collides with the bot's writes:
-hold an exclusive `flock` on `.git/vault-git.lock` in the clone whenever it changes the working tree,
-and release it before indexing.
-
-## 4. Install the plugin
+## 3. Install the plugin
 
 ```bash
 hermes plugins install zyishai/hermes-notekeeper --enable
 ```
 
-Add your settings to the bot's `config.yaml` (usually `~/.hermes/config.yaml`). The script printed the paths
-to use:
+Add your settings to the bot's `config.yaml` (usually `~/.hermes/config.yaml`):
 
 ```yaml
 plugins:
@@ -104,17 +62,67 @@ plugins:
         qmd_bin: /usr/bin/qmd      # output of `command -v qmd`
 ```
 
-Then restart the gateway:
+All settings are listed in [CONFIGURATION.md](CONFIGURATION.md).
+
+## 4. Set up the services
+
+The plugin's `deploy` folder has the files for these services:
+
+| File | What it does |
+|---|---|
+| `qmd-daemon.service` | Keeps qmd running on localhost, so searches are fast. Without it the plugin falls back to keyword search. |
+| `hermes-notekeeper-sync.service` | Runs `/usr/local/bin/hermes-notekeeper-sync.sh`, which resets the clone to the repository and indexes what changed. |
+| `hermes-notekeeper-sync.timer` | Starts the sync every 5 minutes. |
+| `hermes-notekeeper-sync.path` | Starts the sync right after the bot saves a change. |
+
+Fill in your values and copy them into place, as the user the bot runs as:
 
 ```bash
-hermes gateway restart
+cd ~/.hermes/plugins/hermes-notekeeper/deploy
+mkdir -p ~/.cache/qmd ~/.config/qmd
+for unit in qmd-daemon.service hermes-notekeeper-sync.service hermes-notekeeper-sync.timer hermes-notekeeper-sync.path; do
+  sed -e "s|@USER@|$(id -un)|g" \
+      -e "s|@GROUP@|$(id -gn)|g" \
+      -e "s|@HOME@|$HOME|g" \
+      -e "s|@VAULT@|$HOME/vault|g" \
+      -e "s|@BRANCH@|main|g" \
+      -e "s|@QMD@|$(command -v qmd)|g" \
+      -e "s|@PORT@|8181|g" \
+      -e "s|@PATH@|$(dirname "$(command -v node)"):/usr/local/bin:/usr/bin:/bin|g" \
+      -e "s|@GIT_SSH_COMMAND@|ssh -i $HOME/.ssh/vault_read -o IdentitiesOnly=yes -o BatchMode=yes|g" \
+      "$unit" | sudo tee "/etc/systemd/system/$unit" > /dev/null
+done
+sudo install -m 755 hermes-notekeeper-sync.sh /usr/local/bin/hermes-notekeeper-sync.sh
 ```
 
-All settings are listed in [CONFIGURATION.md](CONFIGURATION.md).
+If your server has a GPU, remove the `QMD_FORCE_CPU` line from both `.service` files in `/etc/systemd/system`.
+
+Add the git hooks, which stop commits made in the clone by mistake:
+
+```bash
+install -m 755 hooks/pre-commit hooks/pre-push ~/vault/.git/hooks/
+```
+
+Then start everything. From here on, the clone is reset to the repository every few minutes:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now qmd-daemon.service hermes-notekeeper-sync.timer hermes-notekeeper-sync.path
+sudo systemctl start --no-block hermes-notekeeper-sync.service
+```
+
+The first sync builds the index in the background. Follow it with `journalctl -fu hermes-notekeeper-sync.service`: a line
+with `"status":"ok"` means it is done. To change a service later, use `sudo systemctl edit hermes-notekeeper-sync.service`,
+so your change survives an update.
+
+If you write your own sync job instead, it must follow two rules so it never collides with the bot's writes:
+hold an exclusive `flock` on `.git/vault-git.lock` in the clone whenever it changes the working tree,
+and release it before indexing.
 
 ## 5. Check that it works
 
 ```bash
+hermes gateway restart
 hermes chat --oneshot -q "a question only your notes can answer"
 tail -n 5 ~/.hermes/logs/hermes-notekeeper.jsonl
 ```
@@ -162,12 +170,10 @@ Good to know:
 
 ### Keep writing safe
 
-The plugin's limits (protected notes, the secret check, the daily limit) hold only when the bot uses the plugin's
-tools. A bot that can run commands as the user who owns the write key can use the key directly and skip them all.
+The plugin's limits (protected notes, the secret check, the daily limit) apply to its own tools. These steps protect
+your vault beyond them:
 
-- **Keep the key away from the bot's commands.** Let the bot run them in a container, with `terminal.backend: docker`
-  in its `config.yaml`, and don't mount your `.ssh` folder, the bot's Hermes home or the vault clone into it. To check,
-  ask the bot to run `ls` on the path of the key: it should not find it.
+- **Isolate the bot** from your keys and settings. See [Isolate your bot](../SECURITY.md#isolate-your-bot).
 - **Give the key one job.** Use a deploy key for the vault repository only, never your own SSH key.
 - **Protect the vault's history.** In the repository's settings on GitHub, add a rule for the branch that blocks force
   pushes and deletion. Then every change can be undone, even one made with a stolen key. On a private repository this
@@ -185,11 +191,39 @@ hermes gateway restart
 ```
 
 Read [CHANGELOG.md](../CHANGELOG.md) first: it says when a default, a setting or a service changed. To update
-the services too, run the new version's script from the plugin's folder, with the same options as the first time:
+the services too, let the script do it, with the same options as the first time:
 
 ```bash
 sudo bash ~/.hermes/plugins/hermes-notekeeper/deploy/install.sh --vault ~/vault --key ~/.ssh/vault_read
 ```
+
+Or repeat [step 4](#4-set-up-the-services) by hand, then restart them:
+
+```bash
+sudo systemctl restart qmd-daemon.service hermes-notekeeper-sync.timer hermes-notekeeper-sync.path
+```
+
+### From 0.4 to 0.5
+
+The sync job was called `vault-sync` before 0.5.0. The script replaces it for you and keeps your own overrides. If you
+update by hand, remove the old one before you repeat step 4:
+
+```bash
+sudo systemctl disable --now vault-sync.timer vault-sync.path
+sudo rm /etc/systemd/system/vault-sync.{service,timer,path} /usr/local/bin/vault-sync.sh
+```
+
+If you have them, rename `/etc/vault-sync.env` to `/etc/hermes-notekeeper-sync.env`, and the folder
+`/etc/systemd/system/vault-sync.service.d` to `hermes-notekeeper-sync.service.d`.
+
+## What the quick install script does
+
+`install.sh` does [step 4](#4-set-up-the-services) for you. Before it changes anything, it checks that git can read the
+repository without you, that the clone holds no work that would be lost, that qmd works and knows the vault, and that the
+port is free. Then it shows the files it will add or replace and asks. Files it replaces are kept next to the new ones.
+
+To see what it would do without installing anything, add `--dry-run`. `--help` lists the other options, for example if
+qmd is not on root's `PATH` (`--qmd`) or your server has a GPU (`--gpu`).
 
 ## Uninstall
 

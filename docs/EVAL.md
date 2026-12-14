@@ -53,7 +53,7 @@ Run 6 in detail:
 
 - 16 of 17 answerable questions had their expected notes injected, one of them through its second
   note. The one miss was a paraphrased two-note question. The bot still answered it correctly by
-  calling `notes_search` itself.
+  searching the vault itself.
 - All 20 answers were correct, including the 3 questions the vault can't answer.
 - 0 recall errors. Recall took 2.0 to 3.8 seconds per turn.
 - Answerable questions got 4 to 6 excerpts. The unanswerable ones got 4 (6 before `max_unanchored`).
@@ -75,7 +75,7 @@ The answers were not graded again.
 
 **Hide the answer key.** In run 1 the note holding the questions and expected answers was itself
 recalled for all 17 questions. Keeping it out of automatic recall was not enough: in run 2 the bot
-opened it with `notes_read`. That is why `eval_hide` exists. It hides notes from recall and from the
+opened it with its tool for reading notes. That is why `eval_hide` exists. It hides notes from recall and from the
 tools while an eval runs.
 
 **One hub note can eat a slot on every question.** With the reranker off, qmd's hybrid score is
