@@ -221,7 +221,7 @@ def replace_once(text: str, old: str, new: str) -> str:
         new = _with_newline(new, "\r\n")
     count = text.count(old)
     if count == 0:
-        raise EditRejected("old_text was not found in the note; copy it exactly from vault_read")
+        raise EditRejected("old_text was not found in the note; copy it exactly from notes_read")
     if count > 1:
         raise EditRejected(f"old_text matches {count} places; include more surrounding text so it matches once")
     return text.replace(old, new, 1)

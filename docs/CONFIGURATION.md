@@ -27,7 +27,7 @@ needs no restart. The others are read when the gateway starts.
 | Setting | Default | What it does |
 |---|---|---|
 | `vault_path` | `~/vault` | The plugin's own clone of your vault. Never the folder you edit in: the sync job resets it. Must be a full path or start with `~`. |
-| `vault_description` | `""` | A few words on what your vault holds, such as `work projects, recipes, book notes`. Added to the `vault_search` description so the bot knows when to look there. |
+| `vault_description` | `""` | A few words on what your vault holds, such as `work projects, recipes, book notes`. Added to the `notes_search` description so the bot knows when to look there. |
 | `collection` | `vault` | The qmd collection name (`qmd collection add --name`). |
 | `daemon_url` | `http://127.0.0.1:8181` | The qmd daemon. Keep it on localhost. |
 | `qmd_bin` | `qmd` | The qmd program, used for keyword search when the daemon is down. A full path is safest. |
@@ -51,7 +51,7 @@ Before each turn the plugin searches the vault for your message and adds a few m
 | `min_score_bm25` | `0.5` | Lowest score an excerpt needs when keyword search was used. |
 | `query_user_chars` | `600` | How much of your message goes into the search. |
 | `query_assistant_chars` | `300` | How much of the bot's last reply goes into the search. |
-| `exclude_auto_inject` | `[]` | Notes or folders that are never added automatically. The bot can still find them with `vault_search`. |
+| `exclude_auto_inject` | `[]` | Notes or folders that are never added automatically. The bot can still find them with `notes_search`. |
 | `exclude_frontmatter_key` | `auto_inject` | A note with `<key>: false` in its properties is never added automatically. |
 | `max_sessions` | `500` | How many conversations are remembered so the same excerpt isn't sent twice. |
 
@@ -61,9 +61,9 @@ The defaults are the settings used in the last run of the [eval](EVAL.md).
 
 | Setting | Default | What it does |
 |---|---|---|
-| `tool_budget_s` | `8.0` | Seconds allowed for a `vault_search` call. |
+| `tool_budget_s` | `8.0` | Seconds allowed for a `notes_search` call. |
 | `tool_bm25_budget_s` | `2.0` | Seconds allowed for its keyword search fallback. |
-| `read_max_bytes` | `40960` | `vault_read` returns at most this much of a note per call, and tells the bot where to read on. |
+| `read_max_bytes` | `40960` | `notes_read` returns at most this much of a note per call, and tells the bot where to read on. |
 | `eval_hide` | `[]` | Notes or folders hidden from recall and from every tool, as if they were not in the vault. For eval runs only. |
 
 ## Writing
@@ -92,7 +92,7 @@ Off by default. See [INSTALL.md](INSTALL.md#turn-on-writing) before turning it o
 | `log_tool_args` | `true` | Log the start of every tool call's arguments, with secrets removed. Turn off to log only their size. |
 | `send_logs` | `false` | Also send the log to an OpenTelemetry endpoint. See below. |
 
-The log is one JSON line per step: `recall`, `vault_search`, `vault_write`, `tool`, `api`, `turn_end`
+The log is one JSON line per step: `recall`, `notes_search`, `notes_write`, `tool`, `api`, `turn_end`
 and `compaction`. It holds paths, sizes, timings and the start of tool arguments, which includes what the
 bot searches for and the commands it runs with other tools. Values that look like secrets are removed. Text
 the bot writes into notes is never logged. A new log file can be read only by the bot's own user.

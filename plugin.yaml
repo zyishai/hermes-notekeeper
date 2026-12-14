@@ -1,6 +1,6 @@
 name: hermes-notekeeper
 version: 0.4.1
-description: "Gives a Hermes bot a markdown notes vault as memory, via qmd and git. Injects a few relevant note excerpts once per turn (as reference data), gives the model vault_search and vault_read, and lets it create, edit, move and delete notes, each saved as one git commit."
+description: "Gives a Hermes bot a markdown notes vault as memory, via qmd and git. Injects a few relevant note excerpts once per turn (as reference data), gives the model notes_search and notes_read, and lets it create, edit, move and delete notes, each saved as one git commit."
 author: "Yishai Zehavi"
 license: MIT
 homepage: https://github.com/zyishai/hermes-notekeeper
@@ -13,12 +13,12 @@ optional_env:
     description: "Headers for that address, e.g. Authorization=Basic%20..."
     password: true
 provides_tools:
-  - vault_search
-  - vault_read
-  - vault_create_note
-  - vault_edit_note
-  - vault_move_note
-  - vault_delete_note
+  - notes_search
+  - notes_read
+  - notes_create
+  - notes_edit
+  - notes_move
+  - notes_delete
 provides_hooks:
   - pre_llm_call
   - post_tool_call

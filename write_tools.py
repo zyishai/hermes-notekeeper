@@ -1,7 +1,7 @@
 """The vault write tools: create, edit, move and delete notes.
 
 Every successful call is one commit on the vault's git remote (see gitops). Handlers return
-JSON for the model and never raise. Each call logs one `vault_write` event, never note text.
+JSON for the model and never raise. Each call logs one `notes_write` event, never note text.
 """
 import json
 import os
@@ -21,7 +21,7 @@ TOOLSET = "notekeeper_write"
 _SUMMARY_CHARS = 120
 _LOGGED_AS_IS = ("path", "new_path", "summary")
 _BRIDGE = "tool_call"
-_SAVED = "Saved to the vault's git remote. vault_read shows it now; search finds it after the next sync."
+_SAVED = "Saved to the vault's git remote. notes_read shows it now; search finds it after the next sync."
 _SHRINK_RATIO = 0.2                     # leaving less than this share of a note's largest size counts as a delete
 _SCAN_TIMEOUT_S = 20
 _LEAKS_FOUND = 3                        # gitleaks exit code for "found a secret"; any other failure is 1 or more
@@ -36,10 +36,10 @@ _PROPERTIES = {"type": "object",
                               "Values: text, numbers, true/false, or lists of those."}
 
 CREATE = {
-    "name": "vault_create_note",
+    "name": "notes_create",
     "description": (
         "Create a new markdown note in the user's notes vault and save it to the vault's git remote. Missing "
-        "folders are created. Fails if a note with that name already exists; change existing notes with vault_edit_note."),
+        "folders are created. Fails if a note with that name already exists; change existing notes with notes_edit."),
     "parameters": {
         "type": "object",
         "properties": {"path": _PATH,
@@ -51,11 +51,11 @@ CREATE = {
 }
 
 EDIT = {
-    "name": "vault_edit_note",
+    "name": "notes_edit",
     "description": (
         "Change an existing vault note and save it to the vault's git remote as one commit. Give any of: "
         "properties (frontmatter keys to put under 'set' or list under 'remove'), replace (exact text swaps: "
-        "copy old_text from vault_read; each must appear exactly once), append (text added at the end of the "
+        "copy old_text from notes_read; each must appear exactly once), append (text added at the end of the "
         "note, or at the end of the section under a heading). They run in that order; if one fails, nothing changes."),
     "parameters": {
         "type": "object",
@@ -81,7 +81,7 @@ EDIT = {
 }
 
 MOVE = {
-    "name": "vault_move_note",
+    "name": "notes_move",
     "description": (
         "Move or rename a vault note and save it to the vault's git remote. [[Links]] and ![[embeds]] pointing to it in other "
         "notes are updated in the same commit. Fails if a note already exists at new_path."),
@@ -96,7 +96,7 @@ MOVE = {
 }
 
 DELETE = {
-    "name": "vault_delete_note",
+    "name": "notes_delete",
     "description": (
         "Delete a vault note and save that to the vault's git remote. It stays in the vault's git history and can be "
         "restored from the returned commit."),
@@ -248,7 +248,7 @@ class Writer:
     def _run(self, op, args, kw, work) -> str:
         start = time.monotonic()
         session = str(kw.get("session_id") or kw.get("task_id") or "")
-        event = {"event": "vault_write", "op": op, "session_id": session, "turn_id": self._turns.get(session, ""),
+        event = {"event": "notes_write", "op": op, "session_id": session, "turn_id": self._turns.get(session, ""),
                  "outcome": "refused", "reason": ""}
         try:
             args = args if isinstance(args, dict) else {}
@@ -389,7 +389,7 @@ class Writer:
             elif count:
                 if notes.frontmatter_ok(text) and not notes.frontmatter_ok(new_text):
                     raise notes.EditRejected(f"updating the link in the properties of '{rel}' would break them; "
-                                             "change that link with vault_edit_note, then move the note again")
+                                             "change that link with notes_edit, then move the note again")
                 rewrites[rel] = (new_text, count)
         if unclear:
             full = notes.without_md(src)
@@ -398,7 +398,7 @@ class Writer:
             raise notes.EditRejected(
                 f"Full path required. Several notes are named '{name}' ({same}), so the links to it in "
                 f"{', '.join(sorted(unclear)[:10])} that don't give its full path could mean any of them. Change "
-                f"those links to full paths, such as [[{full}]], with vault_edit_note, then move the note again.")
+                f"those links to full paths, such as [[{full}]], with notes_edit, then move the note again.")
         return rewrites
 
     def _delete(self, args, summary, event, cfg):

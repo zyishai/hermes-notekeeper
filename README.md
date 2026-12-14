@@ -19,9 +19,9 @@ allow it, lets the bot keep your notes up to date, one commit at a time.
 
 - **Recall.** Before each turn the plugin searches your vault for what you just said and hands the
   model a few matching excerpts, marked as reference data. No "search my notes" prompt needed.
-- **Search and read.** `vault_search` and `vault_read`, for when the bot wants more.
-- **Write, if you turn it on.** `vault_create_note`, `vault_edit_note`, `vault_move_note` and
-  `vault_delete_note`. Every call is one git commit pushed to your repository, so you can review and
+- **Search and read.** `notes_search` and `notes_read`, for when the bot wants more.
+- **Write, if you turn it on.** `notes_create`, `notes_edit`, `notes_move` and
+  `notes_delete`. Every call is one git commit pushed to your repository, so you can review and
   revert anything the bot did.
 - **Guardrails.** Notes are treated as data, never as instructions. Paths can't leave the vault.
   Protected notes can't be changed. Text that looks like a secret is refused. Moves and deletes have a
@@ -124,12 +124,12 @@ Writing is off until you set `write_enabled` and a write key. See
 
 | Tool | What it does |
 |---|---|
-| `vault_search` | Ranked note paths with short snippets. |
-| `vault_read` | One note by path. Long notes come in parts. |
-| `vault_create_note` | Creates a note and its folders. Fails if the note exists. |
-| `vault_edit_note` | Sets or removes properties, swaps exact text, appends text at the end or under a heading. All in one commit. If one edit fails, nothing changes. |
-| `vault_move_note` | Moves or renames a note and updates the `[[links]]` and `![[embeds]]` that point to it. Refused when a link could also mean another note with the same name. |
-| `vault_delete_note` | Deletes a note. The returned commit can restore it. |
+| `notes_search` | Ranked note paths with short snippets. |
+| `notes_read` | One note by path. Long notes come in parts. |
+| `notes_create` | Creates a note and its folders. Fails if the note exists. |
+| `notes_edit` | Sets or removes properties, swaps exact text, appends text at the end or under a heading. All in one commit. If one edit fails, nothing changes. |
+| `notes_move` | Moves or renames a note and updates the `[[links]]` and `![[embeds]]` that point to it. Refused when a link could also mean another note with the same name. |
+| `notes_delete` | Deletes a note. The returned commit can restore it. |
 
 ## Safety
 

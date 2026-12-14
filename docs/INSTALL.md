@@ -150,7 +150,7 @@ notes, and every change is one commit pushed to your vault repository.
    These are read on every call, so no restart is needed.
 
 4. Ask the bot to create a test note, then check that the commit is in your repository and that the
-   log has a `vault_write` line with `"outcome": "saved"`.
+   log has a `notes_write` line with `"outcome": "saved"`.
 
 Good to know:
 

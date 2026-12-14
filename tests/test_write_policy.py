@@ -59,7 +59,7 @@ def test_policy_refusals(writer, remote, op, settings, kw, reason, message):
     assert refused(result, message)
     (event,) = w.events
     assert (event["event"], event["op"], event["outcome"], event["reason"], event["session_id"]) == (
-        "vault_write", op, "refused", reason, "s1")
+        "notes_write", op, "refused", reason, "s1")
     assert origin_head(clone) == before and clone_is_clean(clone) and read("X/Solo.md") == "solo\n"
     assert not (clone / ".git" / gitops.LOCK_NAME).exists()                    # refused before touching the clone
 
@@ -182,7 +182,7 @@ def test_a_context_without_fork_origin_is_not_a_fork(writer, remote):
     ("edit", {"path": "X/Solo.md", "replace": {"old_text": "a"}}, "replace must be a list of {old_text, new_text}"),
     ("edit", {"path": "X/Solo.md", "append": "text"}, 'append must look like {"text": "...", "heading": "Log"}; heading is optional'),
     ("edit", {"path": "X/Solo.md", "replace": [{"old_text": "missing", "new_text": "x"}]},
-     "old_text was not found in the note; copy it exactly from vault_read"),
+     "old_text was not found in the note; copy it exactly from notes_read"),
     ("move", {"path": "X/Solo.md"}, "new_path is required"),
     ("move", {"path": "X/Solo.md", "new_path": "X/Solo.md"}, "the note is already at that path"),
     ("delete", {}, "give a vault-relative path such as 'Inbox/Idea.md'"),
@@ -342,7 +342,7 @@ def test_results_and_events_of_the_four_operations(writer, remote):
     create, edit, move, delete = w.events
     for event, result, op in zip(w.events, (created, edited, moved, deleted), ("create", "edit", "move", "delete"), strict=True):
         assert (event["event"], event["op"], event["outcome"], event["reason"], event["session_id"]) == (
-            "vault_write", op, "saved", "", "s1")
+            "notes_write", op, "saved", "", "s1")
         assert event["commit"] == result["commit"] and event["attempts"] == 1
         assert isinstance(event["duration_ms"], int) and isinstance(event["lock_wait_ms"], int)
     assert (create["path"], create["property_keys"], create["bytes_after"]) == ("A/New.md", ["tags", "type"], 50)
@@ -382,7 +382,7 @@ def test_an_edit_that_changes_nothing_makes_no_commit(writer, remote, edit):
 # ---- nothing is left in the clone after a refusal or failure ------------------------------------------------------------
 
 def test_refused_secret_is_not_left_in_the_clone(writer, remote):
-    """The clone is what vault_read serves and qmd indexes, so 'not on the remote' is not enough."""
+    """The clone is what notes_read serves and qmd indexes, so 'not on the remote' is not enough."""
     clone, read = remote
     w = writer()
     assert "secret" in call(w.create, path="S.md", content=f"key {TOKEN}")["error"]
@@ -618,36 +618,36 @@ def test_remembered_sizes_are_bounded(writer):
 def test_log_args_of_a_direct_call():
     args = {"path": "A.md", "new_path": "B.md", "summary": "s", "content": "secret diary", "properties": {"k": "v"},
             "replace": [{"old_text": "a", "new_text": "b"}], "append": {"text": "x"}}
-    assert write_tools.log_args("vault_edit_note", args) == {
+    assert write_tools.log_args("notes_edit", args) == {
         "path": "A.md", "new_path": "B.md", "summary": "s", "content": "[12 chars]", "properties": "[10 chars]",
         "replace": "[36 chars]", "append": "[13 chars]"}
-    assert write_tools.log_args("vault_create_note", json.dumps({"path": "A.md", "content": "diary"})) == {
+    assert write_tools.log_args("notes_create", json.dumps({"path": "A.md", "content": "diary"})) == {
         "path": "A.md", "content": "[5 chars]"}
-    assert write_tools.log_args("vault_create_note", {"path": ["not", "text"], "summary": 5}) == {
+    assert write_tools.log_args("notes_create", {"path": ["not", "text"], "summary": 5}) == {
         "path": "[15 chars]", "summary": "[1 chars]"}
 
 
 @pytest.mark.parametrize("args, expected", [("not json at all", "[15 chars]"), (None, "[4 chars]"), (["a"], "[5 chars]"),
                                             ('"just a string"', '[15 chars]')])
 def test_log_args_of_a_malformed_write_call_is_only_a_size(args, expected):
-    assert write_tools.log_args("vault_delete_note", args) == expected
+    assert write_tools.log_args("notes_delete", args) == expected
 
 
 def test_log_args_of_other_tools_are_untouched():
     args = {"command": "ls", "content": "kept"}
-    assert write_tools.log_args("terminal", args) is args and write_tools.log_args("vault_search", {"query": "q"}) == {"query": "q"}
+    assert write_tools.log_args("terminal", args) is args and write_tools.log_args("notes_search", {"query": "q"}) == {"query": "q"}
     assert write_tools.log_args("tool_call", "text") == "text"
 
 
 def test_log_args_of_bridged_calls():
-    create = {"name": "vault_create_note", "arguments": {"path": "A.md", "content": "secret diary", "summary": "s"}}
+    create = {"name": "notes_create", "arguments": {"path": "A.md", "content": "secret diary", "summary": "s"}}
     other = {"name": "terminal", "arguments": {"command": "ls"}}
-    sized = {"name": "vault_create_note", "arguments": {"path": "A.md", "content": "[12 chars]", "summary": "s"}}
+    sized = {"name": "notes_create", "arguments": {"path": "A.md", "content": "[12 chars]", "summary": "s"}}
     assert write_tools.log_args("tool_call", {"calls": [create, other]}) == {"calls": [sized, other]}
     assert write_tools.log_args("tool_call", {"calls": json.dumps([create])}) == {"calls": [sized]}
     assert write_tools.log_args("tool_call", {"calls": create}) == {"calls": [sized]}
     assert write_tools.log_args("tool_call", create) == {"calls": [sized]}
-    string_args = {"name": " vault_create_note ", "arguments": json.dumps(create["arguments"])}
+    string_args = {"name": " notes_create ", "arguments": json.dumps(create["arguments"])}
     assert write_tools.log_args("tool_call", {"calls": [string_args]})["calls"][0]["arguments"] == sized["arguments"]
 
 

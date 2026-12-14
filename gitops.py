@@ -22,7 +22,7 @@ LOCK_NAME = "vault-git.lock"
 STAMP_NAME = "vault-written"            # a sync job can watch this file to re-index right away
 _BUSY_NAME = "vault-writing"            # exists while a change is being made, so leftovers of a crash are recognised
 _UNREACHABLE = "Couldn't reach the vault's git remote, so nothing was saved. Try again in a minute."
-_UNCONFIRMED = ("The vault's git remote didn't confirm the save, so it may or may not have been saved, and vault_read "
+_UNCONFIRMED = ("The vault's git remote didn't confirm the save, so it may or may not have been saved, and notes_read "
                 "may not show it yet. Don't try again now, so the change isn't made twice; tell the user instead.")
 _LOCAL_CHANGES = ("The vault folder has changes that aren't on its git remote, so nothing was saved: saving would erase "
                   "them. The plugin needs its own clone of the vault, not a folder that people edit. Tell the user.")

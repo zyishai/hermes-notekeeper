@@ -7,7 +7,7 @@ from helpers import write
 from hermes_notekeeper import vault
 from hermes_notekeeper.vault import PathRejected
 
-# ---- resolve_note: what vault_read and recall may open ---------------------------------------------
+# ---- resolve_note: what notes_read and recall may open ---------------------------------------------
 
 def test_resolve_accepts_relative_paths_and_qmd_uris(vault_dir):
     file = write(vault_dir, "Projects/Garden Plan.md", "x")

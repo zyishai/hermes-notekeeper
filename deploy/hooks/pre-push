@@ -1,5 +1,5 @@
 #!/bin/sh
 # Goes in the vault clone's .git/hooks/. The sync job resets this clone to its remote every few minutes.
 echo "Pushes aren't allowed in this copy of the vault: it is reset to its remote every few minutes." >&2
-echo "Change notes with vault_create_note, vault_edit_note, vault_move_note or vault_delete_note, or edit them in your own copy of the vault." >&2
+echo "Change notes with notes_create, notes_edit, notes_move or notes_delete, or edit them in your own copy of the vault." >&2
 exit 1

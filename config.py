@@ -15,7 +15,7 @@ from pathlib import Path
 @dataclass
 class Config:
     vault_path: str = "~/vault"                    # a dedicated clone, never the folder you edit
-    vault_description: str = ""                    # what the vault is about, added to vault_search's description
+    vault_description: str = ""                    # what the vault is about, added to notes_search's description
     collection: str = "vault"                      # name given to `qmd collection add --name`
     daemon_url: str = "http://127.0.0.1:8181"      # qmd mcp --http, localhost only
     qmd_bin: str = "qmd"                           # an absolute path is safer: services often have a short PATH
@@ -23,8 +23,8 @@ class Config:
     # Time budgets (seconds)
     recall_budget_s: float = 4.0                   # automatic recall: hybrid search via daemon
     bm25_budget_s: float = 1.0                     # automatic recall: `qmd search` fallback
-    tool_budget_s: float = 8.0                     # vault_search tool: hybrid search
-    tool_bm25_budget_s: float = 2.0                # vault_search tool: fallback
+    tool_budget_s: float = 8.0                     # notes_search tool: hybrid search
+    tool_bm25_budget_s: float = 2.0                # notes_search tool: fallback
 
     # Search shape
     rerank: bool = False                           # on a CPU-only server: 70-107 s per query, without it under 0.4 s
@@ -45,15 +45,15 @@ class Config:
     query_user_chars: int = 600
     query_assistant_chars: int = 300
 
-    # Never auto-injected (still searchable with vault_search). Paths relative to the vault root.
+    # Never auto-injected (still searchable with notes_search). Paths relative to the vault root.
     exclude_auto_inject: list = field(default_factory=list)
     # For evaluation runs: notes (or folders) hidden from auto-recall AND from
-    # vault_search / vault_read, as if they were not in the vault. Leave empty normally.
+    # notes_search / notes_read, as if they were not in the vault. Leave empty normally.
     eval_hide: list = field(default_factory=list)
     # A note whose frontmatter has `<key>: false` is never auto-injected either.
     exclude_frontmatter_key: str = "auto_inject"
 
-    read_max_bytes: int = 40960                    # vault_read returns at most this much per call
+    read_max_bytes: int = 40960                    # notes_read returns at most this much per call
 
     # Writing (the notekeeper_write tools). Refused unless write_enabled is true and
     # write_ssh_key points to a key with write access to the vault repo. Read on every call.

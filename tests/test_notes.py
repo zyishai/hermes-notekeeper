@@ -128,7 +128,7 @@ def test_quoted_key_is_not_duplicated():
 @pytest.mark.parametrize("old, new, message", [
     ("", "x", "old_text is empty"), (None, "x", "old_text is empty"), (5, "x", "old_text is empty"),
     ("a", None, "new_text must be text"), ("a", 5, "new_text must be text"),
-    ("missing", "x", "old_text was not found in the note; copy it exactly from vault_read"),
+    ("missing", "x", "old_text was not found in the note; copy it exactly from notes_read"),
     ("o", "x", "old_text matches 2 places; include more surrounding text so it matches once"),
 ])
 def test_replace_refusals(old, new, message):
